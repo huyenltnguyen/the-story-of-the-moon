@@ -356,6 +356,33 @@ describe('createEarthMoonScene', () => {
     expect(umbra.visible).toBe(false);
   });
 
+  it('should narrow the solar-eclipse shadow from the moon toward earth', () => {
+    const { canvas } = makeCanvas(true);
+    const handle = createEarthMoonScene(canvas);
+
+    handle?.setShowEclipse(true);
+    getRenderFrame()();
+
+    const { moon, umbra } = getLatestSceneState();
+    umbra.updateMatrix();
+    const positions = umbra.geometry.getAttribute('position');
+    const nearMoon = new THREE.Box3();
+    const nearEarth = new THREE.Box3();
+    for (let i = 0; i < positions.count; i++) {
+      const point = new THREE.Vector3()
+        .fromBufferAttribute(positions, i)
+        .applyMatrix4(umbra.matrix);
+      const isNearMoon =
+        point.distanceTo(moon.position) < point.distanceTo(new THREE.Vector3());
+      (isNearMoon ? nearMoon : nearEarth).expandByPoint(point);
+    }
+
+    const moonEndWidth = nearMoon.getSize(new THREE.Vector3()).z;
+    const earthEndWidth = nearEarth.getSize(new THREE.Vector3()).z;
+    expect(earthEndWidth).toBeGreaterThan(0);
+    expect(earthEndWidth).toBeLessThan(moonEndWidth / 2);
+  });
+
   it('should apply and clear the lunar-eclipse material override', () => {
     const { canvas } = makeCanvas(true);
     const handle = createEarthMoonScene(canvas);

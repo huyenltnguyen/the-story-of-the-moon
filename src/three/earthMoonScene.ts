@@ -441,8 +441,19 @@ export function createEarthMoonScene(
   // Hand-drawn shadow cone from moon toward earth, shown only during the
   // solar-eclipse step. With no shadow-mapping there's no automatic shadow
   // to render, so this stand-in conveys "moon's shadow falls on earth."
-  const UMBRA_HEIGHT = 2.0;
-  const umbraGeometry = new THREE.ConeGeometry(0.35, UMBRA_HEIGHT, 24, 1, true);
+  // The Sun is wider than the Moon, so the full shadow starts as wide as the
+  // Moon and narrows to a small spot on Earth. It ends just inside Earth so
+  // the curved surface leaves no gap.
+  const UMBRA_LENGTH = MOON_ORBIT - EARTH_RADIUS + 0.05;
+  const UMBRA_SPOT_RADIUS = 0.04;
+  const umbraGeometry = new THREE.CylinderGeometry(
+    MOON_RADIUS,
+    UMBRA_SPOT_RADIUS,
+    UMBRA_LENGTH,
+    24,
+    1,
+    true
+  );
   const umbraMaterial = new THREE.MeshBasicMaterial({
     color: 0x050812,
     transparent: true,
@@ -489,17 +500,18 @@ export function createEarthMoonScene(
         -MOON_ORBIT * Math.sin(orbitTilt),
         0
       );
-      // Cone apex sits at the moon, base UMBRA_HEIGHT toward earth along
-      // the moon→earth direction (cos t, sin t). Center is the midpoint.
+      // The wide end sits at the moon, and the narrow end is UMBRA_LENGTH
+      // toward earth along the moon→earth direction (cos t, sin t). Center
+      // is the midpoint.
       const dirX = Math.cos(orbitTilt);
       const dirY = Math.sin(orbitTilt);
       umbra.position.set(
-        (UMBRA_HEIGHT / 2 - MOON_ORBIT) * dirX,
-        (UMBRA_HEIGHT / 2 - MOON_ORBIT) * dirY,
+        (UMBRA_LENGTH / 2 - MOON_ORBIT) * dirX,
+        (UMBRA_LENGTH / 2 - MOON_ORBIT) * dirY,
         0
       );
-      // Default cone axis is +Y; rotating around Z by π/2 + tilt aligns
-      // the apex with the moon and the base with the earthward end.
+      // Default axis is +Y; rotating around Z by π/2 + tilt puts the wide
+      // (+Y) end at the moon and the narrow end at earth.
       umbra.rotation.set(0, 0, Math.PI / 2 + orbitTilt);
       umbra.visible = true;
     } else if (showFullMoon || showLunarEclipse) {
