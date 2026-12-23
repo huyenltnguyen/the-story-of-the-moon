@@ -37,7 +37,8 @@
   left: var(--space-md);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  color: var(--color-text-muted);
+  /* The scene behind this note is dark in both themes. */
+  color: var(--gray-40);
   pointer-events: none;
   text-transform: lowercase;
 }
