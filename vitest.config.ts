@@ -11,6 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    execArgv: ['--no-experimental-webstorage'],
     setupFiles: ['./src/setupTests.ts'],
     globals: true,
     passWithNoTests: true,
