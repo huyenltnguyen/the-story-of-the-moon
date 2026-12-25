@@ -12,7 +12,7 @@ _Inspired by NASA's Artemis II mission._
 
 ## Setup
 
-**Prerequisites:** Node.js and pnpm
+**Prerequisites:** Node.js 26 and pnpm 12
 
 ```bash
 pnpm install
