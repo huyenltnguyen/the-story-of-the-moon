@@ -11,6 +11,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Node 25+ defines its own `localStorage` global, which stops Vitest 4 from
+    // exposing jsdom's, so `window.localStorage` is undefined in tests.
+    // https://github.com/vitest-dev/vitest/issues/10867
     execArgv: ['--no-experimental-webstorage'],
     setupFiles: ['./src/setupTests.ts'],
     globals: true,
