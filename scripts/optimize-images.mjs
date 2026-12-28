@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 
 import sharp from 'sharp';
 
+import { photoVariants } from '../src/content/photoVariants.ts';
+
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
 const defaultPublicDir = path.join(repoRoot, 'public');
@@ -34,15 +36,13 @@ const qualityOverrides = new Map([
 
 const excludedAssets = new Set(['favicon-32x32.png']);
 
-// Images listed here also get an AVIF per width. Unlisted images get only the
-// full-size AVIF.
+// Images in photoVariants also get an AVIF per width. Unlisted images get only
+// the full-size AVIF.
 const defaultResponsiveImages = new Map(
-  [
-    'ch2/hertzsprung.jpg',
-    'ch2/hertzsprung-topographic.jpg',
-    'ch2/orientale-lro.png',
-    'ch2/orientale-topographic.jpg',
-  ].map((file) => [file, { widths: [800, 1600], keepFullSizeAvif: false }])
+  Object.entries(photoVariants).map(([file, { widths, fullWidth }]) => [
+    file,
+    { widths, keepFullSizeAvif: fullWidth !== undefined },
+  ])
 );
 const unlistedImage = { widths: [], keepFullSizeAvif: true };
 

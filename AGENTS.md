@@ -117,7 +117,7 @@ Reference implementation: `src/components/ImageCompareSlider/ImageCompareSlider.
 - Write one entry per image. When two or more images appear together (a comparison slider or diptych), every image needs its own entry and none may be left undescribed.
 - After adding a managed raster image under `public/`, run `pnpm optimize:images`. With no path, it creates only missing files.
 - After replacing or editing an existing photo, name it (`pnpm optimize:images -- public/<path>`), because its outputs already exist. Naming an image re-encodes its source and rewrites its AVIF outputs.
-- If a raster asset needs responsive variants, declare that in `scripts/optimize-images.mjs` instead of adding one-off generated files by hand.
+- If a raster asset needs responsive variants, declare that in `src/content/photoVariants.ts` instead of adding one-off generated files by hand, and pass `photoSrcSet` with a matching `sizes` to the image.
 - If you add a new content asset, update the relevant content model in `src/content/` so the image, credit, and alt text remain wired together.
 
 ## Performance

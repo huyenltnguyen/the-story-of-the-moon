@@ -1,8 +1,12 @@
 import { CreditCaption } from '@/components/CreditCaption/CreditCaption';
 import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
+import { photoSrcSet } from '@/content/photoVariants';
 import type { AssetCredit } from '@/types/content';
 
 import styles from './FigurePair.module.css';
+
+const figureSizes =
+  '(min-width: 962px) 433px, (min-width: 600px) calc(50vw - 48px), calc(100vw - 81px)';
 
 type FigurePairProps = {
   first: AssetCredit;
@@ -26,6 +30,8 @@ export function FigurePair({
           <OptimizedImage
             className={styles.figureImage}
             src={`/${first.file}`}
+            avifSrcSet={photoSrcSet(`/${first.file}`)}
+            sizes={figureSizes}
             alt={first.alt}
             loading="lazy"
           />
@@ -40,6 +46,8 @@ export function FigurePair({
           <OptimizedImage
             className={styles.figureImage}
             src={`/${second.file}`}
+            avifSrcSet={photoSrcSet(`/${second.file}`)}
+            sizes={figureSizes}
             alt={second.alt}
             loading="lazy"
           />

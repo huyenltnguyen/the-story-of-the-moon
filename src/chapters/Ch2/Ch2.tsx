@@ -14,6 +14,7 @@ import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
 import { Prose } from '@/components/Prose';
 import { ScrollyChapter } from '@/components/ScrollyChapter/ScrollyChapter';
 import { getAsset, surfaceFeatures } from '@/content';
+import { photoSrcSet } from '@/content/photoVariants';
 import {
   formatLatLon,
   useMoonRotationAnnouncement,
@@ -32,23 +33,10 @@ import styles from './Ch2.module.css';
 const surfaceFeaturesHeadingId = 'ch2-surface-features-heading';
 const basinCompareHintId = 'ch2-basin-compare-hint';
 const basinCompareLiveId = 'ch2-basin-compare-live';
-const compareImageSizes = '(min-width: 768px) 50vw, 100vw';
-const hertzsprungAvifSrcSet = [
-  '/ch2/hertzsprung-800.avif 800w',
-  '/ch2/hertzsprung-1600.avif 1600w',
-].join(', ');
-const hertzsprungTopographicAvifSrcSet = [
-  '/ch2/hertzsprung-topographic-800.avif 800w',
-  '/ch2/hertzsprung-topographic-1600.avif 1600w',
-].join(', ');
-const orientaleAvifSrcSet = [
-  '/ch2/orientale-lro-800.avif 800w',
-  '/ch2/orientale-lro-1600.avif 1600w',
-].join(', ');
-const orientaleTopographicAvifSrcSet = [
-  '/ch2/orientale-topographic-800.avif 800w',
-  '/ch2/orientale-topographic-1600.avif 1600w',
-].join(', ');
+const aristarchusSizes =
+  '(min-width: 960px) 862px, (min-width: 600px) calc(100vw - 98px), calc(100vw - 50px)';
+const compareImageSizes =
+  '(min-width: 960px) 418px, (min-width: 600px) calc(50vw - 62px), calc(100vw - 50px)';
 
 function getFeatureLabelText(
   feature: Pick<SurfaceFeature, 'name' | 'lat' | 'lon'>
@@ -745,6 +733,8 @@ function IntroProse({ shortcutsEnabled }: Required<Ch2Props>) {
           <OptimizedImage
             className={styles.termImage}
             src="/ch2/aristarchus.jpg"
+            avifSrcSet={photoSrcSet('/ch2/aristarchus.jpg')}
+            sizes={aristarchusSizes}
             alt={aristarchusAsset?.alt ?? ''}
             loading="lazy"
           />
@@ -813,11 +803,13 @@ function IntroProse({ shortcutsEnabled }: Required<Ch2Props>) {
               <ImageCompareSlider
                 label="Compare Hertzsprung basin original and topographic views"
                 originalSrc="/ch2/hertzsprung.jpg"
-                originalAvifSrcSet={hertzsprungAvifSrcSet}
+                originalAvifSrcSet={photoSrcSet('/ch2/hertzsprung.jpg')}
                 originalAlt={hertzsprungAsset.alt}
                 originalLabel="Original"
                 topographicSrc="/ch2/hertzsprung-topographic.jpg"
-                topographicAvifSrcSet={hertzsprungTopographicAvifSrcSet}
+                topographicAvifSrcSet={photoSrcSet(
+                  '/ch2/hertzsprung-topographic.jpg'
+                )}
                 topographicAlt={hertzsprungTopographicAsset.alt}
                 topographicLabel="Topographic"
                 sizes={compareImageSizes}
@@ -839,11 +831,13 @@ function IntroProse({ shortcutsEnabled }: Required<Ch2Props>) {
               <ImageCompareSlider
                 label="Compare Mare Orientale original and topographic views"
                 originalSrc="/ch2/orientale-lro.png"
-                originalAvifSrcSet={orientaleAvifSrcSet}
+                originalAvifSrcSet={photoSrcSet('/ch2/orientale-lro.png')}
                 originalAlt={orientaleAsset.alt}
                 originalLabel="Original"
                 topographicSrc="/ch2/orientale-topographic.jpg"
-                topographicAvifSrcSet={orientaleTopographicAvifSrcSet}
+                topographicAvifSrcSet={photoSrcSet(
+                  '/ch2/orientale-topographic.jpg'
+                )}
                 topographicAlt={orientaleTopographicAsset.alt}
                 topographicLabel="Topographic"
                 sizes={compareImageSizes}

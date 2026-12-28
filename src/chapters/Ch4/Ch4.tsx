@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import { missions, getAsset } from '@/content';
+import { photoSrcSet } from '@/content/photoVariants';
 import { CreditCaption } from '@/components/CreditCaption/CreditCaption';
 import { Kbd } from '@/components/Kbd/Kbd';
 import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
@@ -24,6 +25,15 @@ type Step = { kind: 'mission'; mission: Mission } | { kind: 'interlude' };
 
 const INTERLUDE_BEFORE_KEY = 'artemis-2';
 const INTERLUDE_TEXT = 'Fifty-three years pass.';
+
+// The drawn width of each photo, which object-fit: cover can make wider than
+// its frame.
+const MISSION_PHOTO_SIZES =
+  '(min-width: 1376px) 637px, (min-width: 900px) calc(50vw - 51px), calc(100vw - 84px)';
+const EARTHRISE_SIZES =
+  '(min-width: 1376px) 600px, (min-width: 600px) calc(44vw - 5px), calc(100vw - 50px)';
+const EARTHSET_SIZES =
+  '(min-width: 1376px) 675px, (min-width: 600px) calc(49.5vw - 5px), calc(112.5vw - 56px)';
 
 // Per-mission photo framing overrides. Cover-crops can clip the wrong edge of
 // a given photo; map the mission key to a CSS class that nudges object-position.
@@ -105,6 +115,8 @@ function MissionPanel({ mission }: { mission: Mission }) {
           <div className={styles.photoFrame}>
             <OptimizedImage
               src={mission.photo.src}
+              avifSrcSet={photoSrcSet(mission.photo.src)}
+              sizes={MISSION_PHOTO_SIZES}
               alt={mission.photo.alt}
               className={PHOTO_POSITION_CLASS[mission.key]}
               loading="lazy"
@@ -497,6 +509,8 @@ function Diptych() {
             <div className={styles.diptychFrame}>
               <OptimizedImage
                 src={`/${earthrise.file}`}
+                avifSrcSet={photoSrcSet(`/${earthrise.file}`)}
+                sizes={EARTHRISE_SIZES}
                 className={styles.earthriseImage}
                 alt={earthrise.alt}
                 loading="lazy"
@@ -515,6 +529,8 @@ function Diptych() {
             <div className={styles.diptychFrame}>
               <OptimizedImage
                 src={`/${earthset.file}`}
+                avifSrcSet={photoSrcSet(`/${earthset.file}`)}
+                sizes={EARTHSET_SIZES}
                 alt={earthset.alt}
                 loading="lazy"
               />
