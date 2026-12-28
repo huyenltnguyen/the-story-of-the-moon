@@ -7,6 +7,7 @@ import {
   useState,
 } from 'react';
 import { missions, getAsset } from '@/content';
+import { photoSrcSet } from '@/content/photoVariants';
 import { CreditCaption } from '@/components/CreditCaption/CreditCaption';
 import { Kbd } from '@/components/Kbd/Kbd';
 import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
@@ -25,10 +26,20 @@ type Step = { kind: 'mission'; mission: Mission } | { kind: 'interlude' };
 const INTERLUDE_BEFORE_KEY = 'artemis-2';
 const INTERLUDE_TEXT = 'Fifty-three years pass.';
 
+// The drawn width of each photo, which object-fit: cover can make wider than
+// its frame.
+const MISSION_PHOTO_SIZES =
+  '(min-width: 1376px) 637px, (min-width: 900px) calc(50vw - 51px), calc(100vw - 84px)';
+const EARTHRISE_SIZES =
+  '(min-width: 1376px) 600px, (min-width: 600px) calc(44vw - 5px), calc(100vw - 50px)';
+const EARTHSET_SIZES =
+  '(min-width: 1376px) 675px, (min-width: 600px) calc(49.5vw - 5px), calc(112.5vw - 56px)';
+
 // Per-mission photo framing overrides. Cover-crops can clip the wrong edge of
 // a given photo; map the mission key to a CSS class that nudges object-position.
 const PHOTO_POSITION_CLASS: Partial<Record<string, string>> = {
   'apollo-8': styles.photoTop,
+  'apollo-11': styles.photoTop,
 };
 
 function buildSteps(list: Mission[]): Step[] {
@@ -38,6 +49,14 @@ function buildSteps(list: Mission[]): Step[] {
     out.push({ kind: 'mission', mission: m });
   }
   return out;
+}
+
+// The pinned cards are stacked in one place, so lazy loading alone would fetch
+// every photo at once. Only the active mission and its neighbors need one.
+function isNearActive(steps: Step[], index: number, active: number) {
+  return steps
+    .slice(Math.min(index, active) + 1, Math.max(index, active))
+    .every((step) => step.kind !== 'mission');
 }
 
 function formatMissionDateRange(mission: Mission) {
@@ -74,7 +93,19 @@ function formatMissionDateRange(mission: Mission) {
   return `${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(launch)}${enDash}${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(splash)}`;
 }
 
-function MissionPanel({ mission }: { mission: Mission }) {
+function MissionPanel({
+  mission,
+  needsPhoto,
+}: {
+  mission: Mission;
+  needsPhoto: boolean;
+}) {
+  // Once rendered, a photo stays.
+  const [hasPhoto, setHasPhoto] = useState(needsPhoto);
+  if (needsPhoto && !hasPhoto) {
+    setHasPhoto(true);
+  }
+
   const credit = getAsset(mission.photo.creditId);
   return (
     <article
@@ -103,12 +134,16 @@ function MissionPanel({ mission }: { mission: Mission }) {
           aria-label={`${mission.label} photo`}
         >
           <div className={styles.photoFrame}>
-            <OptimizedImage
-              src={mission.photo.src}
-              alt={mission.photo.alt}
-              className={PHOTO_POSITION_CLASS[mission.key]}
-              loading="lazy"
-            />
+            {hasPhoto && (
+              <OptimizedImage
+                src={mission.photo.src}
+                avifSrcSet={photoSrcSet(mission.photo.src)}
+                sizes={MISSION_PHOTO_SIZES}
+                alt={mission.photo.alt}
+                className={PHOTO_POSITION_CLASS[mission.key]}
+                loading="lazy"
+              />
+            )}
           </div>
           {credit && (
             <figcaption className={styles.photoCaption}>
@@ -129,9 +164,15 @@ function InterludePanel() {
   );
 }
 
-function StepContent({ step }: { step: Step }) {
+function StepContent({
+  step,
+  needsPhoto,
+}: {
+  step: Step;
+  needsPhoto: boolean;
+}) {
   return step.kind === 'mission' ? (
-    <MissionPanel mission={step.mission} />
+    <MissionPanel mission={step.mission} needsPhoto={needsPhoto} />
   ) : (
     <InterludePanel />
   );
@@ -141,7 +182,7 @@ function StackedTimeline({ steps }: { steps: Step[] }) {
   return (
     <section className={styles.stack} aria-label="Apollo and Artemis missions">
       {steps.map((step, i) => (
-        <StepContent key={i} step={step} />
+        <StepContent key={i} step={step} needsPhoto />
       ))}
     </section>
   );
@@ -463,7 +504,10 @@ function PinnedTimeline({
                 aria-hidden={!isActive}
                 inert={!isActive}
               >
-                <StepContent step={step} />
+                <StepContent
+                  step={step}
+                  needsPhoto={isNearActive(steps, i, active)}
+                />
               </div>
             );
           })}
@@ -497,6 +541,8 @@ function Diptych() {
             <div className={styles.diptychFrame}>
               <OptimizedImage
                 src={`/${earthrise.file}`}
+                avifSrcSet={photoSrcSet(`/${earthrise.file}`)}
+                sizes={EARTHRISE_SIZES}
                 className={styles.earthriseImage}
                 alt={earthrise.alt}
                 loading="lazy"
@@ -515,6 +561,8 @@ function Diptych() {
             <div className={styles.diptychFrame}>
               <OptimizedImage
                 src={`/${earthset.file}`}
+                avifSrcSet={photoSrcSet(`/${earthset.file}`)}
+                sizes={EARTHSET_SIZES}
                 alt={earthset.alt}
                 loading="lazy"
               />

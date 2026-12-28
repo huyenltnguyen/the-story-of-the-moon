@@ -5,6 +5,7 @@ import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
 import { SegmentedControl } from '@/components/SegmentedControl/SegmentedControl';
 import { Switch } from '@/components/Switch/Switch';
 import { getAsset } from '@/content';
+import { photoSrcSet } from '@/content/photoVariants';
 
 import styles from './LunarSwirlScene.module.css';
 
@@ -21,6 +22,8 @@ import styles from './LunarSwirlScene.module.css';
 // carries the meaning as DOM text and names the field and the solar wind without
 // decoding colors.
 type Mode = 'original' | 'explained';
+
+const photoSizes = '(min-width: 496px) 446px, calc(100vw - 50px)';
 
 const MODES = [
   { value: 'original', label: 'Original' },
@@ -93,6 +96,8 @@ export function LunarSwirlScene() {
             <OptimizedImage
               className={styles.figureImage}
               src={`/${credit.file}`}
+              avifSrcSet={photoSrcSet(`/${credit.file}`)}
+              sizes={photoSizes}
               alt=""
               loading="lazy"
             />

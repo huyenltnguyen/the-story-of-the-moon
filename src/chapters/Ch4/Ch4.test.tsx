@@ -176,6 +176,13 @@ function installTimelineLayout(section: HTMLElement) {
   return sentinels;
 }
 
+function missionsWithPhotos(section: HTMLElement) {
+  return within(section)
+    .getAllByRole('figure', { name: / photo$/, hidden: true })
+    .filter((figure) => within(figure).queryByRole('img', { hidden: true }))
+    .map((figure) => figure.getAttribute('aria-label'));
+}
+
 describe('Ch4', () => {
   beforeEach(() => {
     activeObserver = null;
@@ -619,6 +626,53 @@ describe('Ch4', () => {
       expect(apollo9Button).toHaveAttribute('aria-current', 'true');
       expect(apollo8Button).not.toHaveAttribute('aria-current');
     });
+  });
+
+  it('should load only the Apollo 8 and Apollo 9 photos on arrival', async () => {
+    render(<Ch4 />);
+
+    const section = await screen.findByRole('region', {
+      name: 'Apollo and Artemis missions',
+    });
+
+    expect(missionsWithPhotos(section)).toEqual([
+      'Apollo 8 photo',
+      'Apollo 9 photo',
+    ]);
+  });
+
+  it('should show the photo of a mission jumped to and keep earlier photos', async () => {
+    const user = userEvent.setup();
+
+    render(<Ch4 />);
+
+    const section = await screen.findByRole('region', {
+      name: 'Apollo and Artemis missions',
+    });
+    installTimelineLayout(section);
+
+    await user.click(
+      screen.getByRole('button', { name: /Artemis II, Apr 1–10, 2026/i })
+    );
+
+    expect(missionsWithPhotos(section)).toEqual(
+      expect.arrayContaining(['Artemis II photo', 'Apollo 8 photo'])
+    );
+  });
+
+  it('should load the Artemis II photo while Apollo 17 is active', async () => {
+    const user = userEvent.setup();
+
+    render(<Ch4 />);
+
+    const section = await screen.findByRole('region', {
+      name: 'Apollo and Artemis missions',
+    });
+    installTimelineLayout(section);
+
+    await user.click(screen.getByRole('button', { name: /Apollo 17, /i }));
+
+    expect(missionsWithPhotos(section)).toContain('Artemis II photo');
   });
 
   it('should not render tick buttons or the progress rail on mobile', async () => {

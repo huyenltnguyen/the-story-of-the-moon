@@ -115,8 +115,9 @@ Reference implementation: `src/components/ImageCompareSlider/ImageCompareSlider.
 - For content-backed images, keep alt text in `src/content/assets.ts`; that file is the single source of truth used to enrich other content models.
 - Alt text must describe what is visibly in the frame — the vantage point, the composition, and the notable features a sighted reader would pick out — not merely name the subject. "Aristarchus crater" is a label, not alt text.
 - Write one entry per image. When two or more images appear together (a comparison slider or diptych), every image needs its own entry and none may be left undescribed.
-- When adding or changing managed raster images under `public/`, run `pnpm optimize:images` so the source asset, AVIF sibling, and any configured responsive AVIF variants stay in sync with repo expectations.
-- If a raster asset needs responsive variants, declare that in `scripts/optimize-images.mjs` instead of adding one-off generated files by hand.
+- After adding a managed raster image under `public/`, run `pnpm optimize:images`. With no path, it creates only missing files.
+- After replacing or editing an existing photo, name it (`pnpm optimize:images -- public/<path>`), because its outputs already exist. Naming an image re-encodes its source and rewrites its AVIF outputs.
+- If a raster asset needs responsive variants, declare that in `src/content/photoVariants.ts` instead of adding one-off generated files by hand, and pass `photoSrcSet` with a matching `sizes` to the image.
 - If you add a new content asset, update the relevant content model in `src/content/` so the image, credit, and alt text remain wired together.
 
 ## Performance
