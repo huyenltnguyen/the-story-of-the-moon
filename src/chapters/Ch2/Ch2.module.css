@@ -79,6 +79,8 @@
   display: block;
   width: 100%;
   height: auto;
+  /* The photo's own ratio, so the page keeps its height while it loads. */
+  aspect-ratio: 2204 / 1080;
   max-height: 60vh;
   object-fit: cover;
   border: 1px solid var(--color-border);

@@ -77,6 +77,8 @@
   display: block;
   width: 100%;
   height: auto;
+  /* Every photo here is square, so the page keeps its height while they load. */
+  aspect-ratio: 1;
 }
 
 .figureImage > img {
