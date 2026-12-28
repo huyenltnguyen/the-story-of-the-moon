@@ -144,18 +144,19 @@ function StackedTimeline({ steps }: { steps: Step[] }) {
   );
 }
 
+const TABLET_UP_QUERY = `(min-width: ${BP_TABLET}px)`;
+
 // The inline tick rail replaces the dropdown from the tablet tier up. iPad
 // portrait widths (810–1024) land here; the ticks pass WCAG 2.5.8 via the
 // spacing exception, and the touch-tier height bump keeps them comfortable.
 function useShowTicks() {
-  const [showTicks, setShowTicks] = useState(false);
+  const [showTicks, setShowTicks] = useState(
+    () => window.matchMedia(TABLET_UP_QUERY).matches
+  );
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const tabletUp = window.matchMedia(`(min-width: ${BP_TABLET}px)`);
-
+    const tabletUp = window.matchMedia(TABLET_UP_QUERY);
     const update = () => setShowTicks(tabletUp.matches);
-    update();
     tabletUp.addEventListener('change', update);
 
     return () => {

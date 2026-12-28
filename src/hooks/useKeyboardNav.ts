@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { CHAPTER_IDS } from '@/data/chapters';
+import { startChapterJump } from '@/utils/chapterJump';
 import { shouldIgnoreTextEntryShortcutTarget } from '@/utils/keyboardShortcuts';
 
 export function scrollToChapter(index: number) {
@@ -7,10 +8,7 @@ export function scrollToChapter(index: number) {
   if (!id) return;
   const section = document.getElementById(id);
   if (!section) return;
-  // Move focus so screen readers announce the chapter (the section is
-  // labelled by its heading); scrolling alone is silent to assistive tech.
-  section.focus({ preventScroll: true });
-  section.scrollIntoView({ behavior: 'smooth' });
+  startChapterJump(section);
 }
 
 function getCurrentChapterIndex() {
@@ -19,20 +17,18 @@ function getCurrentChapterIndex() {
   return index === -1 ? 0 : index;
 }
 
-function scrollToRelativeChapter(offset: number) {
-  const targetIndex = getCurrentChapterIndex() + offset;
-  if (targetIndex < 0 || targetIndex >= CHAPTER_IDS.length) {
-    return false;
-  }
-
-  scrollToChapter(targetIndex);
-  return true;
-}
-
-export function useKeyboardNav(shortcutsEnabled = true) {
+export function useKeyboardNav(
+  shortcutsEnabled = true,
+  onNavigate?: (chapterId: string) => void
+) {
   useEffect(() => {
     if (!shortcutsEnabled) {
       return;
+    }
+
+    function navigateToChapter(index: number) {
+      scrollToChapter(index);
+      onNavigate?.(CHAPTER_IDS[index]);
     }
 
     function handleKeyDown(e: KeyboardEvent) {
@@ -46,7 +42,7 @@ export function useKeyboardNav(shortcutsEnabled = true) {
         const idx = parseInt(e.key, 10) - 1;
         if (idx < CHAPTER_IDS.length) {
           e.preventDefault();
-          scrollToChapter(idx);
+          navigateToChapter(idx);
         }
 
         return;
@@ -56,13 +52,16 @@ export function useKeyboardNav(shortcutsEnabled = true) {
         const chapterOffset =
           normalizedKey === 'n' ? 1 : normalizedKey === 'p' ? -1 : 0;
 
-        if (chapterOffset !== 0 && scrollToRelativeChapter(chapterOffset)) {
+        const targetIndex = getCurrentChapterIndex() + chapterOffset;
+
+        if (chapterOffset !== 0 && targetIndex in CHAPTER_IDS) {
           e.preventDefault();
+          navigateToChapter(targetIndex);
         }
       }
     }
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [shortcutsEnabled]);
+  }, [shortcutsEnabled, onNavigate]);
 }
