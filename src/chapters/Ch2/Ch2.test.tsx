@@ -47,6 +47,36 @@ const createMoonScene = vi.fn<
     options?: Record<string, unknown>
   ) => typeof sceneHandle
 >(() => sceneHandle);
+
+// Real scenes are a new object each time and start running.
+function useFreshScenes() {
+  const scenes: Array<{
+    canvas: HTMLCanvasElement;
+    handle: typeof sceneHandle;
+    running: boolean;
+  }> = [];
+  createMoonScene.mockImplementation((canvas) => {
+    const scene = {
+      canvas,
+      running: true,
+      handle: {
+        ...sceneHandle,
+        dispose: vi.fn(() => {
+          scene.running = false;
+        }),
+        pause: vi.fn(() => {
+          scene.running = false;
+        }),
+        resume: vi.fn(() => {
+          scene.running = true;
+        }),
+      },
+    };
+    scenes.push(scene);
+    return scene.handle;
+  });
+  return scenes;
+}
 const originalDialogShowModal =
   globalThis.HTMLDialogElement?.prototype.showModal;
 const originalDialogClose = globalThis.HTMLDialogElement?.prototype.close;
@@ -156,6 +186,7 @@ describe('Ch2', () => {
     };
     sceneHandle.getCameraLatLon.mockReturnValue({ lat: 12.3, lon: -45.6 });
     vi.clearAllMocks();
+    createMoonScene.mockImplementation(() => sceneHandle);
   });
 
   afterEach(() => {
@@ -779,5 +810,58 @@ describe('Ch2', () => {
     fireEvent.keyDown(dialogSceneGroup, { key: 'ArrowLeft' });
 
     expect(sceneHandle.rotateBy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should keep one running scene when the page is hidden and shown again', async () => {
+    const scenes = useFreshScenes();
+    viewportState = { isNearViewport: true, isVisible: true };
+    const { rerender } = render(<Ch2 />);
+    await waitFor(() => {
+      expect(createMoonScene).toHaveBeenCalledTimes(1);
+    });
+
+    viewportState = { isNearViewport: true, isVisible: false };
+    rerender(<Ch2 />);
+    expect(scenes[0].running).toBe(false);
+
+    viewportState = { isNearViewport: true, isVisible: true };
+    await act(async () => {
+      rerender(<Ch2 />);
+    });
+
+    expect(createMoonScene).toHaveBeenCalledTimes(1);
+    expect(scenes[0].handle.dispose).not.toHaveBeenCalled();
+    expect(scenes[0].running).toBe(true);
+  });
+
+  it('should keep a rebuilt scene paused while the expanded Moon is open', async () => {
+    const user = userEvent.setup();
+    const scenes = useFreshScenes();
+    viewportState = { isNearViewport: true, isVisible: true };
+    const { rerender } = render(<Ch2 />);
+    await waitFor(() => {
+      expect(createMoonScene).toHaveBeenCalledTimes(1);
+    });
+    const inlineCanvas = scenes[0].canvas;
+    await user.click(
+      screen.getByRole('button', { name: 'Expand the Moon to full screen' })
+    );
+    await waitFor(() => {
+      expect(createMoonScene).toHaveBeenCalledTimes(2);
+    });
+
+    reducedMotion = true;
+    rerender(<Ch2 />);
+
+    // Both the inline scene and the dialog's scene are rebuilt.
+    await waitFor(() => {
+      expect(createMoonScene).toHaveBeenCalledTimes(4);
+    });
+    const rebuilt = scenes
+      .slice(2)
+      .find((scene) => scene.canvas === inlineCanvas);
+    await waitFor(() => {
+      expect(rebuilt?.running).toBe(false);
+    });
   });
 });
