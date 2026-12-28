@@ -4,7 +4,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-logs=$(mktemp -d)
+# A bare `mktemp -d` ignores TMPDIR on macOS, so it fails inside a command sandbox.
+logs=$(mktemp -d "${TMPDIR:-/tmp}/checks.XXXXXX")
 trap 'rm -rf "$logs"' EXIT
 failed=0
 
