@@ -14,7 +14,7 @@ import sharp from 'sharp';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
-const publicDir = path.join(repoRoot, 'public');
+const defaultPublicDir = path.join(repoRoot, 'public');
 
 const widthOverrides = new Map([
   ['moon/moon-8k.jpg', 4096],
@@ -28,17 +28,23 @@ const widthOverrides = new Map([
 const qualityOverrides = new Map([
   ['moon/moon-2k.jpg', { jpeg: 84, avif: 76 }],
   ['moon/moon-8k.jpg', { jpeg: 82, avif: 74 }],
+  // The default AVIF quality turns the faint glow around the Sun blocky.
+  ['postcards/eclipse.jpg', { jpeg: 76, avif: 75 }],
 ]);
 
 const excludedAssets = new Set(['favicon-32x32.png']);
 
-const responsiveVariantWidths = new Map([
-  ['ch2/hertzsprung.jpg', [800, 1600]],
-  ['ch2/hertzsprung-topographic.jpg', [800, 1600]],
-  ['ch2/orientale-lro.png', [800, 1600]],
-  ['ch2/orientale-topographic.jpg', [800, 1600]],
-]);
-const responsiveVariantAssets = new Set(responsiveVariantWidths.keys());
+// Images listed here also get an AVIF per width. Unlisted images get only the
+// full-size AVIF.
+const defaultResponsiveImages = new Map(
+  [
+    'ch2/hertzsprung.jpg',
+    'ch2/hertzsprung-topographic.jpg',
+    'ch2/orientale-lro.png',
+    'ch2/orientale-topographic.jpg',
+  ].map((file) => [file, { widths: [800, 1600], keepFullSizeAvif: false }])
+);
+const unlistedImage = { widths: [], keepFullSizeAvif: true };
 
 const defaultQuality = { jpeg: 76, avif: 55 };
 const rasterPattern = /\.(jpe?g|png)$/i;
@@ -51,6 +57,14 @@ function replaceExtension(filePath, nextExtension) {
 
 function insertWidthSuffix(filePath, width) {
   return filePath.replace(rasterPattern, `-${width}$&`);
+}
+
+function fullSizeAvifFile(relativePath) {
+  return replaceExtension(relativePath, '.avif');
+}
+
+function variantFile(relativePath, width) {
+  return replaceExtension(insertWidthSuffix(relativePath, width), '.avif');
 }
 
 function getTransformOptions(relativePath) {
@@ -107,15 +121,29 @@ async function encodeAvifBuffer(pipeline, quality) {
     .toBuffer();
 }
 
-async function writeResponsiveVariants(relativePath, sourceBuffer, quality) {
-  const widths = responsiveVariantWidths.get(relativePath) ?? [];
+// Lowers the quality until the AVIF is smaller than the source, down to a floor.
+async function encodeFullSizeAvif(buildPipeline, quality, sourceSize) {
+  let usedQuality = quality;
+  let buffer = await encodeAvifBuffer(buildPipeline(), usedQuality);
 
+  while (buffer.byteLength >= sourceSize && usedQuality > 35) {
+    usedQuality -= 5;
+    buffer = await encodeAvifBuffer(buildPipeline(), usedQuality);
+  }
+
+  return { buffer, quality: usedQuality };
+}
+
+async function writeResponsiveVariants(
+  relativePath,
+  widths,
+  sourceBuffer,
+  quality,
+  publicDir
+) {
   const outputs = [];
   for (const width of widths) {
-    const outputRelativePath = replaceExtension(
-      insertWidthSuffix(relativePath, width),
-      '.avif'
-    );
+    const outputRelativePath = variantFile(relativePath, width);
     const outputPath = path.join(publicDir, outputRelativePath);
     const buffer = await encodeAvifBuffer(
       sharp(sourceBuffer, { sequentialRead: true }).rotate().resize({
@@ -139,13 +167,51 @@ async function removeFileIfPresent(filePath) {
   await rm(filePath, { force: true });
 }
 
-async function optimizeAsset(relativePath) {
+async function fileExists(filePath) {
+  try {
+    await stat(filePath);
+    return true;
+  } catch (error) {
+    if (error.code === 'ENOENT') {
+      return false;
+    }
+    throw error;
+  }
+}
+
+function planFullRun({ widths, keepFullSizeAvif }) {
+  return { source: true, fullSizeAvif: keepFullSizeAvif, widths };
+}
+
+// Returns what to write to complete an image's outputs, or null if it has all of
+// them. An image with no AVIF at all is new and gets a full run.
+async function planMissingOutputs(relativePath, image, publicDir) {
+  const exists = (file) => fileExists(path.join(publicDir, file));
+  const hasFullSizeAvif = await exists(fullSizeAvifFile(relativePath));
+  const missingWidths = [];
+
+  for (const width of image.widths) {
+    if (!(await exists(variantFile(relativePath, width)))) {
+      missingWidths.push(width);
+    }
+  }
+
+  if (!hasFullSizeAvif && missingWidths.length === image.widths.length) {
+    return planFullRun(image);
+  }
+
+  const fullSizeAvif = image.keepFullSizeAvif && !hasFullSizeAvif;
+
+  if (!fullSizeAvif && missingWidths.length === 0) {
+    return null;
+  }
+
+  return { source: false, fullSizeAvif, widths: missingWidths };
+}
+
+async function optimizeAsset(relativePath, plan, image, publicDir) {
   const inputPath = path.join(publicDir, relativePath);
-  const avifPath = path.join(
-    publicDir,
-    replaceExtension(relativePath, '.avif')
-  );
-  const shouldGenerateDefaultAvif = !responsiveVariantAssets.has(relativePath);
+  const avifPath = path.join(publicDir, fullSizeAvifFile(relativePath));
   const sourceBuffer = await readFile(inputPath);
   const { maxWidth, jpeg, avif } = getTransformOptions(relativePath);
 
@@ -162,48 +228,56 @@ async function optimizeAsset(relativePath) {
   };
 
   const before = sourceBuffer.byteLength;
+  let optimizedSource = sourceBuffer;
 
-  const sourceCandidate = await encodeSourceBuffer(
-    buildPipeline(),
-    relativePath,
-    jpeg
-  );
-  const optimizedSource =
-    maxWidth || sourceCandidate.byteLength < sourceBuffer.byteLength
-      ? sourceCandidate
-      : sourceBuffer;
-  await writeBufferAtomically(inputPath, optimizedSource);
+  if (plan.source) {
+    const sourceCandidate = await encodeSourceBuffer(
+      buildPipeline(),
+      relativePath,
+      jpeg
+    );
+    if (maxWidth || sourceCandidate.byteLength < sourceBuffer.byteLength) {
+      optimizedSource = sourceCandidate;
+    }
+    await writeBufferAtomically(inputPath, optimizedSource);
+
+    if (!image.keepFullSizeAvif) {
+      await removeFileIfPresent(avifPath);
+    }
+  }
 
   let avifQuality = avif;
-  let optimizedAvif = Buffer.alloc(0);
+  let avifAfter = 0;
 
-  if (shouldGenerateDefaultAvif) {
-    optimizedAvif = await encodeAvifBuffer(buildPipeline(), avifQuality);
+  // Variants share the full-size AVIF's quality, so work it out even when only
+  // variants get written.
+  if (image.keepFullSizeAvif) {
+    const fullSize = await encodeFullSizeAvif(
+      buildPipeline,
+      avif,
+      optimizedSource.byteLength
+    );
+    avifQuality = fullSize.quality;
 
-    while (
-      optimizedAvif.byteLength >= optimizedSource.byteLength &&
-      avifQuality > 35
-    ) {
-      avifQuality -= 5;
-      optimizedAvif = await encodeAvifBuffer(buildPipeline(), avifQuality);
+    if (plan.fullSizeAvif) {
+      await writeBufferAtomically(avifPath, fullSize.buffer);
+      avifAfter = fullSize.buffer.byteLength;
     }
-
-    await writeBufferAtomically(avifPath, optimizedAvif);
-  } else {
-    await removeFileIfPresent(avifPath);
   }
 
   const responsiveVariants = await writeResponsiveVariants(
     relativePath,
+    plan.widths,
     sourceBuffer,
-    avifQuality
+    avifQuality,
+    publicDir
   );
 
   return {
     relativePath,
     before,
     sourceAfter: optimizedSource.byteLength,
-    avifAfter: optimizedAvif.byteLength,
+    avifAfter,
     responsiveVariants,
   };
 }
@@ -243,7 +317,7 @@ function toPosixPath(filePath) {
   return filePath.replace(/\\/g, '/');
 }
 
-function resolveInputPath(input) {
+function resolveInputPath(input, publicDir) {
   const trimmedInput = input.trim();
 
   if (!trimmedInput) {
@@ -259,13 +333,13 @@ function resolveInputPath(input) {
     normalizedInput === 'public' ||
     normalizedInput.startsWith(`public${path.sep}`)
   ) {
-    return path.resolve(repoRoot, normalizedInput);
+    return path.resolve(publicDir, path.relative('public', normalizedInput));
   }
 
   return path.resolve(publicDir, normalizedInput);
 }
 
-function toRelativePublicPath(absolutePath) {
+function toRelativePublicPath(absolutePath, publicDir) {
   const relativePath = path.relative(publicDir, absolutePath);
 
   if (
@@ -279,8 +353,15 @@ function toRelativePublicPath(absolutePath) {
   return toPosixPath(relativePath);
 }
 
-export async function resolveRequestedFiles(inputs = []) {
-  const filteredInputs = inputs.filter((input) => input !== '--');
+function withoutSeparators(inputs) {
+  return inputs.filter((input) => input !== '--');
+}
+
+export async function resolveRequestedFiles(
+  inputs = [],
+  { publicDir = defaultPublicDir } = {}
+) {
+  const filteredInputs = withoutSeparators(inputs);
 
   if (filteredInputs.length === 0) {
     return collectRasterAssets(publicDir);
@@ -289,9 +370,12 @@ export async function resolveRequestedFiles(inputs = []) {
   const requestedFiles = new Set();
 
   for (const input of filteredInputs) {
-    const absoluteInputPath = resolveInputPath(input);
+    const absoluteInputPath = resolveInputPath(input, publicDir);
     const inputStats = await stat(absoluteInputPath);
-    const relativePublicPath = toRelativePublicPath(absoluteInputPath);
+    const relativePublicPath = toRelativePublicPath(
+      absoluteInputPath,
+      publicDir
+    );
 
     if (inputStats.isDirectory()) {
       const files = await collectRasterAssets(
@@ -324,12 +408,33 @@ export async function resolveRequestedFiles(inputs = []) {
   return [...requestedFiles].sort();
 }
 
-export async function main(args = process.argv.slice(2)) {
-  const files = await resolveRequestedFiles(args);
+// Named files and folders are processed in full. With none named, only missing
+// outputs are written, because re-encoding a source loses quality.
+export async function main(
+  args = process.argv.slice(2),
+  {
+    publicDir = defaultPublicDir,
+    responsiveImages = defaultResponsiveImages,
+  } = {}
+) {
+  const onlyMissing = withoutSeparators(args).length === 0;
+  const files = await resolveRequestedFiles(args, { publicDir });
   const results = [];
 
   for (const relativePath of files) {
-    results.push(await optimizeAsset(relativePath));
+    const image = responsiveImages.get(relativePath) ?? unlistedImage;
+    const plan = onlyMissing
+      ? await planMissingOutputs(relativePath, image, publicDir)
+      : planFullRun(image);
+
+    if (plan) {
+      results.push(await optimizeAsset(relativePath, plan, image, publicDir));
+    }
+  }
+
+  if (results.length === 0) {
+    console.log('No missing outputs. Name an image to process it again.');
+    return;
   }
 
   const totalBefore = results.reduce((sum, result) => sum + result.before, 0);

@@ -1,4 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { mkdir, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import sharp from 'sharp';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { main, resolveRequestedFiles } from './optimize-images.mjs';
 
@@ -47,13 +51,54 @@ describe('resolveRequestedFiles', () => {
 });
 
 describe('main', () => {
+  const responsiveImages = new Map([
+    ['wide.jpg', { widths: [20, 40], keepFullSizeAvif: true }],
+    ['slider.jpg', { widths: [20], keepFullSizeAvif: false }],
+  ]);
+  let publicDir: string;
+
+  async function createImage(file: string) {
+    const filePath = path.join(publicDir, file);
+    await mkdir(path.dirname(filePath), { recursive: true });
+    await sharp({
+      create: { width: 60, height: 40, channels: 3, background: '#335577' },
+    })
+      .jpeg()
+      .toFile(filePath);
+  }
+
+  // Atomic writes replace a file, so a rewrite shows even if the bytes match.
+  async function snapshotFiles() {
+    const files = await readdir(publicDir);
+    return Object.fromEntries(
+      await Promise.all(
+        files.map(async (file) => {
+          const { ino, mtimeNs } = await stat(path.join(publicDir, file), {
+            bigint: true,
+          });
+          return [file, `${ino}:${mtimeNs}`] as const;
+        })
+      )
+    );
+  }
+
+  beforeEach(async () => {
+    publicDir = await mkdtemp(path.join(tmpdir(), 'optimize-images-'));
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'table').mockImplementation(() => {});
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await rm(publicDir, { recursive: true, force: true });
+  });
+
   it('should report configured responsive variants for selected raster assets', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const tableSpy = vi.spyOn(console, 'table').mockImplementation(() => {});
+    await createImage('ch2/hertzsprung.jpg');
 
-    await main(['public/ch2/hertzsprung.jpg']);
+    await main(['public/ch2/hertzsprung.jpg'], { publicDir });
 
-    expect(tableSpy).toHaveBeenCalledWith(
+    expect(console.table).toHaveBeenCalledWith(
       expect.arrayContaining([
         expect.objectContaining({
           file: 'ch2/hertzsprung.jpg',
@@ -62,8 +107,42 @@ describe('main', () => {
         }),
       ])
     );
-    expect(logSpy).toHaveBeenCalledWith(
+    expect(console.log).toHaveBeenCalledWith(
       expect.stringContaining('Responsive AVIF variants total:')
     );
-  }, 15000);
+  });
+
+  it('should write nothing when no output is missing', async () => {
+    await createImage('wide.jpg');
+    await createImage('slider.jpg');
+    await createImage('plain.jpg');
+    await main([], { publicDir, responsiveImages });
+    const before = await snapshotFiles();
+
+    await main([], { publicDir, responsiveImages });
+
+    expect(await snapshotFiles()).toEqual(before);
+  });
+
+  it('should write only the missing variant', async () => {
+    await createImage('wide.jpg');
+    await main([], { publicDir, responsiveImages });
+    await rm(path.join(publicDir, 'wide-20.avif'));
+    const before = await snapshotFiles();
+
+    await main([], { publicDir, responsiveImages });
+
+    const { 'wide-20.avif': restored, ...others } = await snapshotFiles();
+    expect(restored).toBeDefined();
+    expect(others).toEqual(before);
+  });
+
+  it('should keep the full-size AVIF of a named image with variants', async () => {
+    await createImage('wide.jpg');
+
+    await main(['wide.jpg'], { publicDir, responsiveImages });
+
+    const avif = await readFile(path.join(publicDir, 'wide.avif'));
+    expect((await sharp(avif).metadata()).width).toBe(60);
+  });
 });

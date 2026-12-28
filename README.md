@@ -59,12 +59,14 @@ These tests live in `tests/e2e/` and assert DOM behavior (roles, visibility) rat
 ## Images
 
 ```bash
-# Optimize every managed raster image under public/
+# Create the missing outputs of the managed raster images under public/
 pnpm optimize:images
 
-# Optimize only specific files or folders under public/
+# Process specific files or folders under public/
 pnpm optimize:images -- public/moon/lunar-near-side.jpg public/moon/lunar-far-side.jpg
 pnpm optimize:images -- public/moon
 ```
 
-`pnpm optimize:images` re-encodes each managed `.jpg`, `.jpeg`, or `.png` source file in `public/`, then refreshes its AVIF output based on the rules in `scripts/optimize-images.mjs`.
+With no path, `pnpm optimize:images` writes only the AVIF outputs that are missing, based on the rules in `scripts/optimize-images.mjs`. An image with no AVIF at all counts as new, so its `.jpg`, `.jpeg`, or `.png` source is also re-encoded. When nothing is missing, no file changes.
+
+Naming a file or folder re-encodes each source in it and rewrites all of its AVIF outputs. After replacing or editing an existing photo, name it, because its outputs already exist.
