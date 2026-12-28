@@ -137,7 +137,7 @@ const missions = [
     date: 'Apr 16, 1972',
     splashdownDate: 'Apr 27, 1972',
     crew: ['John Young', 'Thomas Mattingly', 'Charles Duke'],
-    oneLiner: 'First landing in the lunar highlands',
+    oneLiner: 'First landing in the central lunar highlands',
     prose: [
       'Apollo 16 launched on April 16, 1972, as the second mission to utilize the lunar rover for extended exploration. John Young and Charles Duke landed the lunar module in the Descartes Highlands, a rugged region chosen because geologists expected to find volcanic rock there. The crew instead returned samples that proved most highland material was impact breccia, debris from ancient asteroid strikes.',
       'The mission focused on deploying a complex set of surface experiments and conducting high-speed tests of the rover on the uneven terrain. Despite an engine malfunction in lunar orbit that nearly aborted the landing, the crew successfully demonstrated the versatility of the lunar module in extreme environments.',

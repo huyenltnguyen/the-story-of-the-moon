@@ -99,7 +99,7 @@ const surfaceFeatures = [
     description: [
       "Shackleton is a small crater, about 21 kilometers across and 3.6 billion years old, located almost exactly on the Moon's south pole. Because the Moon tilts very little on its axis, the crater floor remains in permanent shadow, while the peaks along its rim receive sunlight through most of the lunar day.",
       'The dark crater floor stays at a freezing −183 °C, cold enough to trap water for billions of years. Because of this, permanently shadowed craters like Shackleton are among the best places to search for possible buried ice.',
-      'In late 2026, NASA will make its first Moon Base landing on a ridge near the crater as a critical step toward returning astronauts to the surface later this decade.',
+      'NASA plans to land on a ridge near the crater, a critical step toward returning astronauts to the surface later this decade.',
     ],
   },
 ] as const satisfies readonly SurfaceFeature[];
