@@ -13,7 +13,10 @@ import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
 import { Prose } from '@/components/Prose';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import type { Mission } from '@/types/content';
-import { shouldIgnoreInteractiveShortcutTarget } from '@/utils/keyboardShortcuts';
+import {
+  isButtonOrLinkTarget,
+  shouldIgnorePageShortcut,
+} from '@/utils/keyboardShortcuts';
 import { BP_TABLET } from '@/utils/breakpoints';
 import styles from './Ch4.module.css';
 
@@ -167,6 +170,24 @@ function useShowTicks() {
   return showTicks;
 }
 
+/**
+ * Whether the page is scrolling past a stage that stays in place. Until then
+ * the sticky stage sits at the section's top edge, and afterward at its bottom
+ * edge. The extra pixel absorbs fractional layout positions.
+ */
+function isPinned(section: HTMLElement | null, stage: HTMLElement | null) {
+  if (!section || !stage) {
+    return false;
+  }
+
+  const sectionRect = section.getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  return (
+    stageRect.top - sectionRect.top > 1 &&
+    sectionRect.bottom - stageRect.bottom > 1
+  );
+}
+
 function PinnedTimeline({
   steps,
   shortcutsEnabled,
@@ -302,15 +323,27 @@ function PinnedTimeline({
   );
 
   const handleKey = useCallback(
-    (e: Pick<KeyboardEvent, 'key' | 'preventDefault'>) => {
-      let next: number;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight')
-        next = Math.min(steps.length - 1, active + 1);
-      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft')
-        next = Math.max(0, active - 1);
-      else if (e.key === '[') next = 0;
-      else if (e.key === ']') next = steps.length - 1;
-      else return;
+    (e: KeyboardEvent | React.KeyboardEvent) => {
+      if (
+        shouldIgnorePageShortcut(e) ||
+        !isPinned(sectionRef.current, stageRef.current)
+      ) {
+        return;
+      }
+
+      const lastIndex = steps.length - 1;
+      const targets: Record<string, number> = {
+        ArrowLeft: Math.max(0, active - 1),
+        ArrowRight: Math.min(lastIndex, active + 1),
+        '[': 0,
+        ']': lastIndex,
+      };
+      const next = targets[e.key];
+
+      if (next === undefined || next === active) {
+        return;
+      }
+
       e.preventDefault();
       jumpTo(next);
     },
@@ -323,28 +356,13 @@ function PinnedTimeline({
     }
 
     function handleWindowKeyDown(event: KeyboardEvent) {
-      const section = sectionRef.current;
-      if (!section) return;
-
       const target = event.target;
       if (target instanceof HTMLElement) {
-        const isInsideTimeline = section.contains(target);
+        const isInsideTimeline = sectionRef.current?.contains(target);
         if (isInsideTimeline) return;
 
-        if (shouldIgnoreInteractiveShortcutTarget(target)) return;
+        if (isButtonOrLinkTarget(target)) return;
       }
-
-      const sectionRect = section.getBoundingClientRect();
-      const navHeight =
-        parseFloat(
-          getComputedStyle(document.documentElement).getPropertyValue(
-            '--nav-height'
-          )
-        ) || 0;
-      const isInView =
-        sectionRect.top < window.innerHeight && sectionRect.bottom > navHeight;
-
-      if (!isInView) return;
 
       handleKey(event);
     }

@@ -22,7 +22,10 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useViewportActivity } from '@/hooks/useViewportActivity';
 import type { SurfaceFeature } from '@/types/content';
 import type { MoonSceneHandle } from '@/three/moonScene';
-import { shouldIgnoreTextEntryShortcutTarget } from '@/utils/keyboardShortcuts';
+import {
+  hasBrowserModifier,
+  shouldIgnorePageShortcut,
+} from '@/utils/keyboardShortcuts';
 import { MoonExpandDialog } from './MoonExpandDialog';
 import styles from './Ch2.module.css';
 
@@ -284,6 +287,10 @@ function Ch2Visual({
   // reader stops rotating, the camera eases back to the active step.
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (hasBrowserModifier(event)) {
+        return;
+      }
+
       const STEP = (8 * Math.PI) / 180;
       let deltaAzimuth = 0;
       let deltaPolar = 0;
@@ -620,7 +627,7 @@ function IntroProse({ shortcutsEnabled }: Required<Ch2Props>) {
   );
 
   const handleBasinCompareKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) {
+    if (hasBrowserModifier(event)) {
       return;
     }
 
@@ -670,11 +677,7 @@ function IntroProse({ shortcutsEnabled }: Required<Ch2Props>) {
     }
 
     const handleWindowKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) {
-        return;
-      }
-
-      if (shouldIgnoreTextEntryShortcutTarget(event.target)) {
+      if (shouldIgnorePageShortcut(event)) {
         return;
       }
 

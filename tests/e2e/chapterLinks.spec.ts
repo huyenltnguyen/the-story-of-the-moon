@@ -76,3 +76,37 @@ test('should reach the chapter when the page changes height during the jump', as
     .poll(async () => Math.abs(await chapterTop(page, 4)))
     .toBeLessThanOrEqual(5);
 });
+
+test('should keep the place on the picture between chapters after two reloads', async ({
+  page,
+}) => {
+  // A font that arrives between the measurements changes the page height.
+  await page.route('**/*', (route) =>
+    route.request().resourceType() === 'font' ? route.abort() : route.fallback()
+  );
+  await page.goto('/');
+  await expect(page).toHaveURL(/#chapter-1$/);
+  // The current chapter is read about a third of the way down the window.
+  await page.locator('#main > :has(+ #chapter-4)').evaluate((picture) => {
+    const { top, height } = picture.getBoundingClientRect();
+    window.scrollBy({
+      top: top + height / 2 - window.innerHeight * 0.35,
+      behavior: 'instant',
+    });
+  });
+  const before = await scrollY(page);
+
+  for (let i = 0; i < 2; i += 1) {
+    await page.reload();
+    // The page starts saving its place just after it loads. A reload before
+    // that reuses the earlier save, which would hide a lost place.
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(resolve));
+        })
+    );
+  }
+
+  expect(Math.abs((await scrollY(page)) - before)).toBeLessThanOrEqual(5);
+});

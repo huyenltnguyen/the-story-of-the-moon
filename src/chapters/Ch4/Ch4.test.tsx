@@ -128,9 +128,14 @@ function installTimelineLayout(section: HTMLElement) {
   const sentinels = Array.from(sentinelTrack.children) as HTMLDivElement[];
   const sectionTop = 100;
   const sentinelHeight = 400;
-  const sectionHeight = sentinels.length * sentinelHeight;
+  // The last mission stays on screen longer, so jumping to it keeps the stage
+  // pinned.
+  const lastSentinelHeight = 1000;
+  const sectionHeight =
+    (sentinels.length - 1) * sentinelHeight + lastSentinelHeight;
   const sectionBottom = sectionTop + sectionHeight;
   const stageHeight = 800;
+  const pinnedStageTop = 150;
 
   Object.defineProperty(section, 'getBoundingClientRect', {
     configurable: true,
@@ -143,12 +148,20 @@ function installTimelineLayout(section: HTMLElement) {
 
   Object.defineProperty(stage, 'getBoundingClientRect', {
     configurable: true,
-    value: () => createRect({ top: 100, bottom: 100 + stageHeight }),
+    value: () => {
+      const top = Math.max(
+        sectionTop - scrollYValue,
+        Math.min(pinnedStageTop, sectionBottom - scrollYValue - stageHeight)
+      );
+      return createRect({ top, bottom: top + stageHeight });
+    },
   });
 
   sentinels.forEach((sentinel, index) => {
     const absoluteTop = sectionTop + index * sentinelHeight;
-    const absoluteBottom = absoluteTop + sentinelHeight;
+    const isLast = index === sentinels.length - 1;
+    const absoluteBottom =
+      absoluteTop + (isLast ? lastSentinelHeight : sentinelHeight);
 
     Object.defineProperty(sentinel, 'getBoundingClientRect', {
       configurable: true,
@@ -398,6 +411,25 @@ describe('Ch4', () => {
     await waitFor(() => {
       expect(apollo8Button).toHaveAttribute('aria-current', 'true');
     });
+  });
+
+  it.each([
+    ['Down', { key: 'ArrowDown' }],
+    ['Up', { key: 'ArrowUp' }],
+    ['Left on the first mission', { key: 'ArrowLeft' }],
+    ['the browser Back shortcut', { key: '[', metaKey: true }],
+    ['a modified Right', { key: 'ArrowRight', altKey: true }],
+  ])('should leave %s to the browser', async (_name, init) => {
+    render(<Ch4 />);
+
+    const section = await screen.findByRole('region', {
+      name: 'Apollo and Artemis missions',
+    });
+    installTimelineLayout(section);
+
+    // fireEvent returns false when the key was cancelled.
+    expect(fireEvent.keyDown(section, init)).toBe(true);
+    expect(window.scrollTo).not.toHaveBeenCalled();
   });
 
   it('should disable global bracket-key jumps when shortcuts are disabled', async () => {

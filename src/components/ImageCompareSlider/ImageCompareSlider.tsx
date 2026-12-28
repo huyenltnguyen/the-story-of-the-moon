@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 
 import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
+import { hasBrowserModifier } from '@/utils/keyboardShortcuts';
 
 import styles from './ImageCompareSlider.module.css';
 
@@ -151,6 +152,10 @@ export function ImageCompareSlider({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (hasBrowserModifier(event)) {
+      return;
+    }
+
     const keySteps: Record<string, number> = {
       ArrowLeft: -STEP,
       ArrowDown: -STEP,
