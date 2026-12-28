@@ -1,5 +1,8 @@
-/** Marks the history entries of this page load, so a later load can tell them. */
-export const visitId = Date.now();
+/**
+ * Marks the history entries of this visit, so a later page load can tell them.
+ * A reload keeps the entry, so it keeps the id too.
+ */
+export const visitId: number = history.state?.visitId ?? Date.now();
 
 /** The chapter a jump is heading to. While set, the address already names it. */
 let jumpTarget: HTMLElement | null = null;
