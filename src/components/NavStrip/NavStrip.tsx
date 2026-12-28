@@ -6,7 +6,7 @@ import { Kbd } from '@/components/Kbd/Kbd';
 import { Switch } from '@/components/Switch/Switch';
 import { CHAPTERS } from '@/data/chapters';
 import { scrollToChapter } from '@/hooks/useKeyboardNav';
-import { shouldIgnoreTextEntryShortcutTarget } from '@/utils/keyboardShortcuts';
+import { shouldIgnorePageShortcut } from '@/utils/keyboardShortcuts';
 import styles from './NavStrip.module.css';
 
 type Props = {
@@ -93,11 +93,7 @@ export function NavStrip({
     }
 
     function handleGlobalShortcuts(event: KeyboardEvent) {
-      if (event.altKey || event.ctrlKey || event.metaKey) {
-        return;
-      }
-
-      if (shouldIgnoreTextEntryShortcutTarget(event.target)) {
+      if (shouldIgnorePageShortcut(event)) {
         return;
       }
 

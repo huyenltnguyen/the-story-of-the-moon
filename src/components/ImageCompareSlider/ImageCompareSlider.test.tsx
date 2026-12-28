@@ -68,6 +68,19 @@ describe('ImageCompareSlider', () => {
     );
   });
 
+  it('should leave the browser Back shortcut alone', () => {
+    render(<Harness />);
+    const slider = screen.getByRole('slider', {
+      name: 'Compare Hertzsprung views',
+    });
+
+    // fireEvent returns false when the key was cancelled.
+    expect(fireEvent.keyDown(slider, { key: 'ArrowLeft', altKey: true })).toBe(
+      true
+    );
+    expect(slider).toHaveAttribute('aria-valuenow', '50');
+  });
+
   it('should describe both views in one combined text alternative and hide the raw images from assistive tech', () => {
     render(<Harness />);
 

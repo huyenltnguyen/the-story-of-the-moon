@@ -165,6 +165,24 @@ describe('MoonExpandDialog', () => {
     });
   });
 
+  it('should leave the browser Back shortcut alone', async () => {
+    render(<DialogHarness />);
+
+    await waitFor(() => {
+      expect(createMoonScene).toHaveBeenCalled();
+    });
+
+    const sceneGroup = screen.getByRole('group', {
+      name: 'Interactive view of the Moon; drag or use arrow keys to rotate',
+    });
+
+    // fireEvent returns false when the key was cancelled.
+    expect(
+      fireEvent.keyDown(sceneGroup, { key: 'ArrowLeft', altKey: true })
+    ).toBe(true);
+    expect(handle.rotateBy).not.toHaveBeenCalled();
+  });
+
   it('should ignore non-arrow keys', async () => {
     render(<DialogHarness />);
 

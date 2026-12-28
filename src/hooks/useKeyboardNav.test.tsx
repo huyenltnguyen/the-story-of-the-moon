@@ -41,6 +41,7 @@ function pressKey(
     ...init,
   });
   target.dispatchEvent(event);
+  return event;
 }
 
 describe('useKeyboardNav', () => {
@@ -126,6 +127,34 @@ describe('useKeyboardNav', () => {
     render(<KeyboardNavHarness />);
 
     pressKey('1', input);
+
+    for (const spy of scrollSpies.values()) {
+      expect(spy).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each(['metaKey', 'ctrlKey', 'altKey'] as const)(
+    'should leave a number key to the browser when %s is held',
+    (modifier) => {
+      const scrollSpies = setupChapters();
+      render(<KeyboardNavHarness />);
+
+      const event = pressKey('3', document.body, { [modifier]: true });
+
+      expect(scrollSpies.get('chapter-3')).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    }
+  );
+
+  it('should not move the page behind an open dialog', () => {
+    const scrollSpies = setupChapters();
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('open', '');
+    document.body.append(dialog);
+    render(<KeyboardNavHarness />);
+
+    pressKey('3', dialog);
+    pressKey('N', dialog, { shiftKey: true });
 
     for (const spy of scrollSpies.values()) {
       expect(spy).not.toHaveBeenCalled();

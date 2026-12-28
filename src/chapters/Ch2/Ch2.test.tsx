@@ -501,6 +501,25 @@ describe('Ch2', () => {
     expect(rotationLiveRegion.textContent).toBe('');
   });
 
+  it('should leave the browser Back shortcut alone while the Moon has focus', async () => {
+    viewportState = { isNearViewport: true, isVisible: false };
+    render(<Ch2 />);
+
+    await waitFor(() => {
+      expect(createMoonScene).toHaveBeenCalled();
+    });
+
+    const visualGroup = screen.getByRole('group', {
+      name: /^Interactive view of the Moon/,
+    });
+
+    // fireEvent returns false when the key was cancelled.
+    expect(
+      fireEvent.keyDown(visualGroup, { key: 'ArrowLeft', altKey: true })
+    ).toBe(true);
+    expect(sceneHandle.rotateBy).not.toHaveBeenCalled();
+  });
+
   it('should announce a single debounced coordinate update after keyboard rotation', async () => {
     viewportState = {
       isNearViewport: true,

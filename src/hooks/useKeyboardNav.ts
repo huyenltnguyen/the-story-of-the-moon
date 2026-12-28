@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { CHAPTER_IDS } from '@/data/chapters';
 import { startChapterJump } from '@/utils/chapterJump';
-import { shouldIgnoreTextEntryShortcutTarget } from '@/utils/keyboardShortcuts';
+import { shouldIgnorePageShortcut } from '@/utils/keyboardShortcuts';
 
 export function scrollToChapter(index: number) {
   const id = CHAPTER_IDS[index];
@@ -32,7 +32,7 @@ export function useKeyboardNav(
     }
 
     function handleKeyDown(e: KeyboardEvent) {
-      if (shouldIgnoreTextEntryShortcutTarget(e.target)) {
+      if (shouldIgnorePageShortcut(e)) {
         return;
       }
 
@@ -48,7 +48,7 @@ export function useKeyboardNav(
         return;
       }
 
-      if (e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      if (e.shiftKey) {
         const chapterOffset =
           normalizedKey === 'n' ? 1 : normalizedKey === 'p' ? -1 : 0;
 

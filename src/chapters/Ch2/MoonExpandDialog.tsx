@@ -9,6 +9,7 @@ import { Dialog } from '@/components/Dialog/Dialog';
 import { Kbd } from '@/components/Kbd/Kbd';
 import { useMoonRotationAnnouncement } from '@/hooks/useMoonRotationAnnouncement';
 import type { MoonSceneHandle } from '@/three/moonScene';
+import { hasBrowserModifier } from '@/utils/keyboardShortcuts';
 import styles from './MoonExpandDialog.module.css';
 
 type Props = {
@@ -33,6 +34,10 @@ export function MoonExpandDialog({
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
+      if (hasBrowserModifier(event)) {
+        return;
+      }
+
       const STEP = (8 * Math.PI) / 180;
       let deltaAzimuth = 0;
       let deltaPolar = 0;

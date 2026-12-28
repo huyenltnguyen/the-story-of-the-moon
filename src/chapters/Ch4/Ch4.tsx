@@ -13,7 +13,10 @@ import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
 import { Prose } from '@/components/Prose';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import type { Mission } from '@/types/content';
-import { shouldIgnoreInteractiveShortcutTarget } from '@/utils/keyboardShortcuts';
+import {
+  isButtonOrLinkTarget,
+  shouldIgnorePageShortcut,
+} from '@/utils/keyboardShortcuts';
 import { BP_TABLET } from '@/utils/breakpoints';
 import styles from './Ch4.module.css';
 
@@ -323,6 +326,10 @@ function PinnedTimeline({
     }
 
     function handleWindowKeyDown(event: KeyboardEvent) {
+      if (shouldIgnorePageShortcut(event)) {
+        return;
+      }
+
       const section = sectionRef.current;
       if (!section) return;
 
@@ -331,7 +338,7 @@ function PinnedTimeline({
         const isInsideTimeline = section.contains(target);
         if (isInsideTimeline) return;
 
-        if (shouldIgnoreInteractiveShortcutTarget(target)) return;
+        if (isButtonOrLinkTarget(target)) return;
       }
 
       const sectionRect = section.getBoundingClientRect();

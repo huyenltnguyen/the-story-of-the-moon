@@ -290,6 +290,16 @@ describe('NavStrip', () => {
     ).toBeInTheDocument();
   });
 
+  it('should not open the shortcuts dialog on top of the settings dialog', () => {
+    render(<NavStrip activeChapterId="chapter-2" onNavigate={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /open settings/i }));
+    const settings = screen.getByRole('dialog', { name: /settings/i });
+    fireEvent.keyDown(settings, { key: '?', shiftKey: true });
+
+    expect(screen.getAllByRole('dialog')).toEqual([settings]);
+  });
+
   it('should keep focus trapped inside the keyboard shortcuts dialog', async () => {
     const user = userEvent.setup();
 
