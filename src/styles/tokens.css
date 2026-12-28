@@ -160,7 +160,6 @@
   --color-nav-bg: rgba(245, 246, 247, 0.95);
   --color-nav-border: rgba(59, 59, 79, 0.15);
   --color-scrolly-overlay: var(--color-bg);
-  --color-loading-stroke: rgba(10, 10, 35, 0.12);
   --color-slider-divider: rgba(10, 10, 35, 0.88);
   --color-slider-handle-border: rgba(10, 10, 35, 0.92);
   --color-slider-handle-fill: rgba(245, 246, 247, 0.9);
@@ -195,7 +194,6 @@
   --color-nav-bg: rgba(10, 10, 35, 0.92);
   --color-nav-border: rgba(223, 223, 226, 0.08);
   --color-scrolly-overlay: var(--color-bg);
-  --color-loading-stroke: rgba(245, 246, 247, 0.12);
   --color-slider-divider: rgba(245, 246, 247, 0.88);
   --color-slider-handle-border: rgba(245, 246, 247, 0.92);
   --color-slider-handle-fill: rgba(27, 27, 50, 0.9);

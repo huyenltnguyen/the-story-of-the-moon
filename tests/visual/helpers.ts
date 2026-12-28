@@ -105,13 +105,10 @@ export async function gotoStable(
     reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
   });
   await page.goto(path);
-  // StoryPage is lazy-loaded behind a Suspense fallback (the LoadingState
-  // spinner, see src/App.tsx), and page.goto resolves on `load` — before that
-  // chunk renders. Without this wait, settlePage can measure and screenshot the
-  // static spinner: it has no images and a stable height, so every settle check
-  // passes trivially and the capture flakes against the real content. #main
-  // exists only inside StoryPage (after Suspense resolves), so waiting for it
-  // guarantees the story has mounted before we settle the page.
+  // React draws the story after the page's script runs. An empty page has no
+  // images and a stable height, so every settle check would pass on it. #main
+  // is part of the story, so waiting for it guarantees there is a story to
+  // settle.
   await page.locator('#main').waitFor({ state: 'attached' });
   await settlePage(page);
 }
