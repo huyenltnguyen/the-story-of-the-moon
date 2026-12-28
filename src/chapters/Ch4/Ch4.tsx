@@ -39,6 +39,7 @@ const EARTHSET_SIZES =
 // a given photo; map the mission key to a CSS class that nudges object-position.
 const PHOTO_POSITION_CLASS: Partial<Record<string, string>> = {
   'apollo-8': styles.photoTop,
+  'apollo-11': styles.photoTop,
 };
 
 function buildSteps(list: Mission[]): Step[] {
@@ -48,6 +49,14 @@ function buildSteps(list: Mission[]): Step[] {
     out.push({ kind: 'mission', mission: m });
   }
   return out;
+}
+
+// The pinned cards are stacked in one place, so lazy loading alone would fetch
+// every photo at once. Only the active mission and its neighbors need one.
+function isNearActive(steps: Step[], index: number, active: number) {
+  return steps
+    .slice(Math.min(index, active) + 1, Math.max(index, active))
+    .every((step) => step.kind !== 'mission');
 }
 
 function formatMissionDateRange(mission: Mission) {
@@ -84,7 +93,19 @@ function formatMissionDateRange(mission: Mission) {
   return `${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(launch)}${enDash}${new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(splash)}`;
 }
 
-function MissionPanel({ mission }: { mission: Mission }) {
+function MissionPanel({
+  mission,
+  needsPhoto,
+}: {
+  mission: Mission;
+  needsPhoto: boolean;
+}) {
+  // Once rendered, a photo stays.
+  const [hasPhoto, setHasPhoto] = useState(needsPhoto);
+  if (needsPhoto && !hasPhoto) {
+    setHasPhoto(true);
+  }
+
   const credit = getAsset(mission.photo.creditId);
   return (
     <article
@@ -113,14 +134,16 @@ function MissionPanel({ mission }: { mission: Mission }) {
           aria-label={`${mission.label} photo`}
         >
           <div className={styles.photoFrame}>
-            <OptimizedImage
-              src={mission.photo.src}
-              avifSrcSet={photoSrcSet(mission.photo.src)}
-              sizes={MISSION_PHOTO_SIZES}
-              alt={mission.photo.alt}
-              className={PHOTO_POSITION_CLASS[mission.key]}
-              loading="lazy"
-            />
+            {hasPhoto && (
+              <OptimizedImage
+                src={mission.photo.src}
+                avifSrcSet={photoSrcSet(mission.photo.src)}
+                sizes={MISSION_PHOTO_SIZES}
+                alt={mission.photo.alt}
+                className={PHOTO_POSITION_CLASS[mission.key]}
+                loading="lazy"
+              />
+            )}
           </div>
           {credit && (
             <figcaption className={styles.photoCaption}>
@@ -141,9 +164,15 @@ function InterludePanel() {
   );
 }
 
-function StepContent({ step }: { step: Step }) {
+function StepContent({
+  step,
+  needsPhoto,
+}: {
+  step: Step;
+  needsPhoto: boolean;
+}) {
   return step.kind === 'mission' ? (
-    <MissionPanel mission={step.mission} />
+    <MissionPanel mission={step.mission} needsPhoto={needsPhoto} />
   ) : (
     <InterludePanel />
   );
@@ -153,7 +182,7 @@ function StackedTimeline({ steps }: { steps: Step[] }) {
   return (
     <section className={styles.stack} aria-label="Apollo and Artemis missions">
       {steps.map((step, i) => (
-        <StepContent key={i} step={step} />
+        <StepContent key={i} step={step} needsPhoto />
       ))}
     </section>
   );
@@ -475,7 +504,10 @@ function PinnedTimeline({
                 aria-hidden={!isActive}
                 inert={!isActive}
               >
-                <StepContent step={step} />
+                <StepContent
+                  step={step}
+                  needsPhoto={isNearActive(steps, i, active)}
+                />
               </div>
             );
           })}

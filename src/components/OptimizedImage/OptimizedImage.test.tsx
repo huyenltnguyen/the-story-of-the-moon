@@ -1,12 +1,75 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, it, should } from 'vitest';
+import { afterEach, describe, it, should, vi } from 'vitest';
 
 import { OptimizedImage } from './OptimizedImage';
 
 const chaiShould = should();
 
+// Records, each time an img is given a src, whether it is inside a picture.
+function recordSrcAssignments() {
+  const insidePicture: boolean[] = [];
+  const record = (element: Element) => {
+    insidePicture.push(element.closest('picture') !== null);
+  };
+
+  const { setAttribute } = Element.prototype;
+  vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (
+    this: Element,
+    name: string,
+    value: string
+  ) {
+    if (this instanceof HTMLImageElement && name === 'src') {
+      record(this);
+    }
+    setAttribute.call(this, name, value);
+  });
+
+  const property = Object.getOwnPropertyDescriptor(
+    HTMLImageElement.prototype,
+    'src'
+  );
+  vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(
+    function (this: HTMLImageElement, value: string) {
+      record(this);
+      property?.set?.call(this, value);
+    }
+  );
+
+  return insidePicture;
+}
+
 describe('OptimizedImage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('should set the src of an eager image only once it is inside its picture', () => {
+    const insidePicture = recordSrcAssignments();
+
+    render(<OptimizedImage src="/postcards/eclipse.jpg" alt="Eclipse" />);
+
+    chaiShould.equal(insidePicture.length > 0, true);
+    chaiShould.equal(insidePicture.includes(false), false);
+    chaiShould.equal(
+      screen.getByRole('img', { name: 'Eclipse' }).getAttribute('src'),
+      '/postcards/eclipse.jpg'
+    );
+  });
+
+  it('should keep the src of an eager image across renders and update it when it changes', () => {
+    const { rerender } = render(
+      <OptimizedImage src="/postcards/eclipse.jpg" alt="Photo" />
+    );
+    const image = screen.getByRole('img', { name: 'Photo' });
+
+    rerender(<OptimizedImage src="/postcards/eclipse.jpg" alt="Photo" />);
+    chaiShould.equal(image.getAttribute('src'), '/postcards/eclipse.jpg');
+
+    rerender(<OptimizedImage src="/postcards/bootprint.jpg" alt="Photo" />);
+    chaiShould.equal(image.getAttribute('src'), '/postcards/bootprint.jpg');
+  });
+
   it('should render a derived avif source for jpeg inputs', async () => {
     const user = userEvent.setup();
     render(<OptimizedImage src="/postcards/eclipse.jpg" alt="Eclipse" />);

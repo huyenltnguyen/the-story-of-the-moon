@@ -1,4 +1,4 @@
-import type { ImgHTMLAttributes } from 'react';
+import { useLayoutEffect, useRef, type ImgHTMLAttributes } from 'react';
 import { publicAssetSrcSet, publicAssetUrl } from '@/utils/publicAssetUrl';
 import styles from './OptimizedImage.module.css';
 
@@ -33,12 +33,25 @@ export function OptimizedImage({
   const pictureClassName = className
     ? `${styles.picture} ${className}`
     : styles.picture;
+  const isRaster = Boolean(src) && rasterSourcePattern.test(src ?? '');
+  const isSrcDeferred = isRaster && loading !== 'lazy';
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  // WebKit starts loading an eager image as soon as React sets its src, which
+  // happens before the img is inside its picture. It then fetches the fallback
+  // and the AVIF source both, so set src once the picture is assembled.
+  useLayoutEffect(() => {
+    if (isSrcDeferred && imageRef.current && resolvedSrc) {
+      imageRef.current.src = resolvedSrc;
+    }
+  }, [isSrcDeferred, resolvedSrc]);
 
   const image = (
     <img
       {...imgProps}
+      ref={imageRef}
       className={styles.image}
-      src={resolvedSrc}
+      src={isSrcDeferred ? undefined : resolvedSrc}
       srcSet={resolvedSrcSet}
       sizes={sizes}
       alt={alt}
@@ -47,7 +60,7 @@ export function OptimizedImage({
     />
   );
 
-  if (!src || !rasterSourcePattern.test(src)) {
+  if (!src || !isRaster) {
     return (
       <img
         {...imgProps}
