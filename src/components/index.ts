@@ -4,7 +4,6 @@ export { CreditCaption } from './CreditCaption/CreditCaption';
 export { ImageCompareSlider } from './ImageCompareSlider/ImageCompareSlider';
 export { IconButton } from './IconButton/IconButton';
 export { Kbd } from './Kbd/Kbd';
-export { LoadingState } from './LoadingState/LoadingState';
 export { MoonInterlude } from './MoonInterlude/MoonInterlude';
 export { NavStrip } from './NavStrip/NavStrip';
 export { OptimizedImage } from './OptimizedImage/OptimizedImage';

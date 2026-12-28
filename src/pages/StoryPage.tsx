@@ -2,45 +2,43 @@ import { useEffect, useState } from 'react';
 import { Ch1, Ch2, Ch3, Ch4, Ch5, Ch6, Ch7 } from '@/chapters';
 import { Chapter, MoonInterlude, NavStrip, Postcard } from '@/components';
 import { postcards } from '@/content';
-import { CHAPTERS } from '@/data/chapters';
+import { CHAPTER_IDS, CHAPTERS } from '@/data/chapters';
 import { useAnimationsPreference } from '@/hooks/useAnimationsPreference';
 import { useChapterFragmentSync } from '@/hooks/useChapterFragmentSync';
-import { useKeyboardNav } from '@/hooks/useKeyboardNav';
+import { scrollToChapter, useKeyboardNav } from '@/hooks/useKeyboardNav';
 import { useKeyboardShortcutsPreference } from '@/hooks/useKeyboardShortcutsPreference';
 import { useTheme } from '@/hooks/useTheme';
 import styles from './StoryPage.module.css';
 
+function getChapterIndexFromAddress() {
+  return CHAPTER_IDS.indexOf(window.location.hash.replace('#', ''));
+}
+
 export default function StoryPage() {
-  const [activeChapterId, setActiveChapterId] = useState('chapter-1');
+  const [activeChapterId, setActiveChapterId] = useState(
+    () => CHAPTER_IDS[getChapterIndexFromAddress()] ?? 'chapter-1'
+  );
   const { shortcutsEnabled, setShortcutsEnabled } =
     useKeyboardShortcutsPreference();
   const { animationsEnabled, setAnimationsEnabled } = useAnimationsPreference();
   const { darkThemeEnabled, setDarkThemeEnabled } = useTheme();
 
   useChapterFragmentSync(setActiveChapterId);
-  useKeyboardNav(shortcutsEnabled);
+  useKeyboardNav(shortcutsEnabled, setActiveChapterId);
 
   useEffect(() => {
     const onHashChange = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (hash.startsWith('chapter-')) {
-        setActiveChapterId(hash);
+      const index = getChapterIndexFromAddress();
+      if (index === -1) {
+        return;
       }
+      scrollToChapter(index);
+      setActiveChapterId(CHAPTER_IDS[index]);
     };
 
     window.addEventListener('hashchange', onHashChange);
-
-    const initial = window.location.hash.replace('#', '');
-    if (initial.startsWith('chapter-')) {
-      setActiveChapterId(initial);
-    }
-
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
-
-  function handleNavigate(chapterId: string) {
-    setActiveChapterId(chapterId);
-  }
 
   const moonDiscPostcard = postcards.find(
     (postcard) => postcard.id === 'moon-disc'
@@ -59,7 +57,7 @@ export default function StoryPage() {
       </a>
       <NavStrip
         activeChapterId={activeChapterId}
-        onNavigate={handleNavigate}
+        onNavigate={setActiveChapterId}
         shortcutsEnabled={shortcutsEnabled}
         onShortcutsEnabledChange={setShortcutsEnabled}
         animationsEnabled={animationsEnabled}
