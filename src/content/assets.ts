@@ -462,7 +462,7 @@ const assets = [
     license: 'PD-USGov-NASA',
     licenseUrl: 'https://www.nasa.gov/nasa-brand-center/images-and-media/',
     attributionText:
-      'Water and hydroxyl across the lunar near side, mapped in blue across the lunar near side by the Moon Mineralogy Mapper (M3) aboard Chandrayaan-1. ISRO / NASA / JPL-Caltech / Brown Univ. / USGS.',
+      'Water and hydroxyl across the lunar near side, mapped in blue by the Moon Mineralogy Mapper (M3) aboard Chandrayaan-1. ISRO / NASA / JPL-Caltech / Brown Univ. / USGS.',
     alt: "False-color full-disc map of the Moon's near side from the Moon Mineralogy Mapper: blue marks water and hydroxyl, green marks surface brightness, and red marks pyroxene-rich rock. The blue water signal is concentrated toward the top and bottom of the disc near the poles and fades across the reddish equatorial middle.",
   },
   {
