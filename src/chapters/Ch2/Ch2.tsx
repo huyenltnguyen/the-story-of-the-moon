@@ -76,7 +76,9 @@ function Ch2Visual({
   const idleTimerRef = useRef<number | null>(null);
   const isInteractingRef = useRef(false);
   const [webglAvailable, setWebglAvailable] = useState(true);
-  const [sceneReady, setSceneReady] = useState(false);
+  // Holds the same handle as sceneRef. A rebuilt scene is always a new value,
+  // so the effects keyed on it rerun.
+  const [scene, setScene] = useState<MoonSceneHandle>(null);
   const [shouldLoadScene, setShouldLoadScene] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [initialTarget, setInitialTarget] = useState({
@@ -131,7 +133,7 @@ function Ch2Visual({
   }, [clearRotationAnnouncement, labelRevealDelay, setAnnotationVisibility]);
 
   useEffect(() => {
-    if (!sceneReady || isInteractingRef.current) {
+    if (!scene || isInteractingRef.current) {
       return;
     }
 
@@ -144,7 +146,7 @@ function Ch2Visual({
         ? current
         : nextLabel
     );
-  }, [sceneReady, activeFeature.id, activeFeature.lat, activeFeature.lon]);
+  }, [scene, activeFeature.id, activeFeature.lat, activeFeature.lon]);
 
   useEffect(() => {
     if (isNearViewport) {
@@ -177,10 +179,7 @@ function Ch2Visual({
           return;
         }
         sceneRef.current = handle;
-        if (!isVisible) {
-          handle.pause();
-        }
-        setSceneReady(true);
+        setScene(handle);
       })
       .catch(() => {
         if (!disposed) setWebglAvailable(false);
@@ -190,26 +189,29 @@ function Ch2Visual({
       clearRotationAnnouncement();
       sceneRef.current?.dispose();
       sceneRef.current = null;
+      setScene(null);
     };
-  }, [clearRotationAnnouncement, isVisible, reducedMotion, shouldLoadScene]);
+  }, [clearRotationAnnouncement, reducedMotion, shouldLoadScene]);
 
-  useEffect(() => {
-    if (!sceneReady || !sceneRef.current) {
+  // A layout effect so it runs before the passive cleanup above can dispose
+  // the scene it is about to pause or resume.
+  useLayoutEffect(() => {
+    if (!scene) {
       return;
     }
 
     if (expanded) {
-      sceneRef.current.pause();
+      scene.pause();
       return;
     }
 
     if (isVisible) {
-      sceneRef.current.resume();
+      scene.resume();
       return;
     }
 
-    sceneRef.current.pause();
-  }, [expanded, isVisible, sceneReady]);
+    scene.pause();
+  }, [expanded, isVisible, scene]);
 
   const handleExpand = useCallback(() => {
     const cameraLatLon = sceneRef.current?.getCameraLatLon();
@@ -318,7 +320,7 @@ function Ch2Visual({
   );
 
   // Drive camera + stage annotation visibility when the active feature
-  // changes. Also runs once when the scene finishes loading, so the
+  // changes. Also runs when a scene finishes loading, so the
   // initial step's label appears on first paint without requiring the
   // reader to scroll away and back. Skip if the reader is currently
   // dragging — the idle timer in the interaction effect will re-center
@@ -332,10 +334,10 @@ function Ch2Visual({
   // flash the label off to the side. Snapping pre-paint keeps the camera
   // and the projected label in sync.
   useLayoutEffect(() => {
-    if (!sceneReady || !sceneRef.current) return;
+    if (!scene) return;
     if (isInteractingRef.current) return;
 
-    sceneRef.current.setCameraTarget({
+    scene.setCameraTarget({
       lat: activeFeature.lat,
       lon: activeFeature.lon,
     });
@@ -377,7 +379,7 @@ function Ch2Visual({
       if (hideTimer.current) clearTimeout(hideTimer.current);
     };
   }, [
-    sceneReady,
+    scene,
     activeFeature.id,
     activeFeature.lat,
     activeFeature.lon,
@@ -389,7 +391,7 @@ function Ch2Visual({
   // screen position each frame. Manipulating DOM directly avoids React
   // re-renders during the animation.
   useEffect(() => {
-    if (!sceneReady || !isVisible) {
+    if (!scene || !isVisible) {
       return;
     }
 
@@ -432,7 +434,7 @@ function Ch2Visual({
     return () => {
       if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
-  }, [isVisible, sceneReady]);
+  }, [isVisible, scene]);
 
   if (!webglAvailable) {
     return (

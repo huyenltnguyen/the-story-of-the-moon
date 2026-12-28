@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
 import { Prose } from '@/components/Prose';
 import {
@@ -190,9 +196,10 @@ function Ch3Visual({
   animate: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sceneRef = useRef<EarthMoonSceneHandle>(null);
   const [webglAvailable, setWebglAvailable] = useState(true);
-  const [sceneReady, setSceneReady] = useState(false);
+  // The handle itself, not a ready flag: a rebuilt scene is always a new
+  // value, so the effects below rerun for it.
+  const [scene, setScene] = useState<EarthMoonSceneHandle>(null);
   const [shouldLoadScene, setShouldLoadScene] = useState(false);
   const { targetRef, isNearViewport, isVisible } =
     useViewportActivity<HTMLDivElement>({
@@ -209,53 +216,51 @@ function Ch3Visual({
     if (!shouldLoadScene) return;
 
     let disposed = false;
+    let handle: EarthMoonSceneHandle = null;
     import('@/three/earthMoonScene')
       .then(({ createEarthMoonScene }) => {
         if (disposed || !canvasRef.current) return;
-        const handle = createEarthMoonScene(canvasRef.current, { animate });
+        handle = createEarthMoonScene(canvasRef.current, { animate });
         if (handle === null) {
           setWebglAvailable(false);
           return;
         }
-        sceneRef.current = handle;
-        if (!isVisible) {
-          handle.pause();
-        }
-        setSceneReady(true);
+        setScene(handle);
       })
       .catch(() => {
         if (!disposed) setWebglAvailable(false);
       });
     return () => {
       disposed = true;
-      sceneRef.current?.dispose();
-      sceneRef.current = null;
-      setSceneReady(false);
+      handle?.dispose();
+      setScene(null);
     };
-  }, [animate, isVisible, shouldLoadScene]);
+  }, [animate, shouldLoadScene]);
 
-  useEffect(() => {
-    if (!sceneReady || !sceneRef.current) return;
+  // A layout effect so it runs before the passive cleanup above can dispose
+  // the scene it is about to pause or resume.
+  useLayoutEffect(() => {
+    if (!scene) return;
 
     if (isVisible) {
-      sceneRef.current.resume();
+      scene.resume();
       return;
     }
 
-    sceneRef.current.pause();
-  }, [isVisible, sceneReady]);
+    scene.pause();
+  }, [isVisible, scene]);
 
-  // Runs once on scene-ready to apply the initial step's state, and
-  // again whenever the active step changes.
-  useEffect(() => {
-    if (!sceneReady || !sceneRef.current || !activeStepId) return;
+  // Applies the active step's state to each new scene, and again whenever
+  // the active step changes.
+  useLayoutEffect(() => {
+    if (!scene || !activeStepId) return;
     const state = STEP_STATES[activeStepId];
     if (!state) return;
-    sceneRef.current.setWithMoon(state.withMoon);
-    sceneRef.current.setShowEclipse(state.showEclipse);
-    sceneRef.current.setShowFullMoon(state.showFullMoon);
-    sceneRef.current.setShowLunarEclipse(state.showLunarEclipse);
-  }, [sceneReady, activeStepId]);
+    scene.setWithMoon(state.withMoon);
+    scene.setShowEclipse(state.showEclipse);
+    scene.setShowFullMoon(state.showFullMoon);
+    scene.setShowLunarEclipse(state.showLunarEclipse);
+  }, [scene, activeStepId]);
 
   if (!webglAvailable) {
     return (
