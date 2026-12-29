@@ -574,6 +574,31 @@ describe('Ch2', () => {
     expect(rotationRegion.textContent).toBe('');
   });
 
+  it('should place and show the label on a scene frame, and hide it on the far side', async () => {
+    reducedMotion = true;
+    const { annotationRegion } = await renderInlineMoon();
+    const onFrame = createMoonScene.mock.calls[0][1]?.onFrame as () => void;
+    const label = annotationRegion.firstElementChild as HTMLElement;
+
+    sceneHandle.projectFeature.mockReturnValueOnce({
+      x: 200,
+      y: 90,
+      visible: true,
+    });
+    act(() => onFrame());
+    expect(label.style.left).toBe('200px');
+    expect(label.style.top).toBe('90px');
+    expect(annotationRegion.className).toMatch(/annotationVisible/);
+
+    sceneHandle.projectFeature.mockReturnValueOnce({
+      x: 200,
+      y: 90,
+      visible: false,
+    });
+    act(() => onFrame());
+    expect(annotationRegion.className).not.toMatch(/annotationVisible/);
+  });
+
   async function renderInlineMoon() {
     viewportState = {
       isNearViewport: true,
