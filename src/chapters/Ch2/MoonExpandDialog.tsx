@@ -1,6 +1,6 @@
 import {
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useRef,
   type KeyboardEvent,
   type RefObject,
@@ -27,6 +27,30 @@ export function MoonExpandDialog({
   initialTarget,
   reducedMotion,
 }: Props) {
+  return (
+    <Dialog
+      isOpen={isOpen}
+      onClose={onClose}
+      triggerRef={triggerRef}
+      id="ch2-moon-expand-dialog"
+      titleId="ch2-moon-expand-title"
+      title="Explore the Moon"
+      closeLabel="Close expanded view"
+      variant="fluid"
+    >
+      <ExpandedMoon
+        initialTarget={initialTarget}
+        reducedMotion={reducedMotion}
+      />
+    </Dialog>
+  );
+}
+
+// Rendered inside <Dialog>, so it mounts and unmounts with the open dialog.
+function ExpandedMoon({
+  initialTarget,
+  reducedMotion,
+}: Pick<Props, 'initialTarget' | 'reducedMotion'>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<MoonSceneHandle>(null);
   const { announcement, scheduleAnnouncement } =
@@ -72,11 +96,11 @@ export function MoonExpandDialog({
     [scheduleAnnouncement]
   );
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
+  // A layout effect so its cleanup runs while the canvas is still in the page.
+  // OrbitControls finds the document through the canvas to remove its keydown
+  // listener; on a detached canvas the listener stays and keeps the scene and
+  // its WebGL context alive.
+  useLayoutEffect(() => {
     let disposed = false;
     import('@/three/moonScene')
       .then(({ createMoonScene }) => {
@@ -104,19 +128,10 @@ export function MoonExpandDialog({
       sceneRef.current?.dispose();
       sceneRef.current = null;
     };
-  }, [initialTarget, isOpen, reducedMotion]);
+  }, [initialTarget, reducedMotion]);
 
   return (
-    <Dialog
-      isOpen={isOpen}
-      onClose={onClose}
-      triggerRef={triggerRef}
-      id="ch2-moon-expand-dialog"
-      titleId="ch2-moon-expand-title"
-      title="Explore the Moon"
-      closeLabel="Close expanded view"
-      variant="fluid"
-    >
+    <>
       <p className={styles.hint} aria-hidden="true">
         <span className={styles.sceneHintMobile}>Drag to rotate</span>
         <span className={styles.sceneHintDesktop}>
@@ -136,6 +151,6 @@ export function MoonExpandDialog({
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </p>
-    </Dialog>
+    </>
   );
 }

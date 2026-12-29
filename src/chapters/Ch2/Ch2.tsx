@@ -61,7 +61,6 @@ function Ch2Visual({
   const sceneRef = useRef<MoonSceneHandle>(null);
   const labelRef = useRef<HTMLDivElement>(null);
   const annotationRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number | null>(null);
   const showAnnotationRef = useRef(false);
   const hideTimer = useRef<number | null>(null);
   const idleTimerRef = useRef<number | null>(null);
@@ -92,17 +91,55 @@ function Ch2Visual({
       rootMargin: '320px 0px',
     });
 
-  // Active feature needs to be reachable from the RAF loop without
-  // re-triggering the loop effect on every change.
+  // The label is updated from the scene's frames and from timers, which need
+  // the current feature without being recreated on every change.
   const activeFeatureRef = useRef(activeFeature);
   activeFeatureRef.current = activeFeature;
 
-  const setAnnotationVisibility = useCallback((visible: boolean) => {
-    showAnnotationRef.current = visible;
-    if (annotationRef.current) {
-      annotationRef.current.classList.toggle(styles.annotationVisible, visible);
+  // Keep the label locked to the feature's projected screen position.
+  // Manipulating the DOM directly avoids React re-renders during animation.
+  // The scene takes this as `onFrame`, so a new identity would rebuild it.
+  const updateLabel = useCallback(() => {
+    const canvas = canvasRef.current;
+    const label = labelRef.current;
+    const annotation = annotationRef.current;
+    if (!canvas || !label || !annotation) {
+      return;
     }
+
+    const feature = activeFeatureRef.current;
+    const proj = sceneRef.current?.projectFeature(
+      feature.lat,
+      feature.lon,
+      feature.diameterKm
+    );
+
+    if (proj) {
+      // Label normally sits to the right of the feature point. On narrow
+      // canvases (or for features near the right edge) the text would clip
+      // against the visualSlot's overflow, so flip it to the left side when
+      // proj.x is past 60%.
+      const flipLeft = proj.x > canvas.clientWidth * 0.6;
+      label.style.left = `${proj.x}px`;
+      label.style.top = `${proj.y}px`;
+      label.classList.toggle(styles.labelFlipped, flipLeft);
+    }
+
+    // Hide whenever the feature is on the far side of the sphere (e.g.,
+    // South Pole–Aitken basin).
+    annotation.classList.toggle(
+      styles.annotationVisible,
+      showAnnotationRef.current && Boolean(proj?.visible)
+    );
   }, []);
+
+  const setAnnotationVisibility = useCallback(
+    (visible: boolean) => {
+      showAnnotationRef.current = visible;
+      updateLabel();
+    },
+    [updateLabel]
+  );
 
   const scheduleRecover = useCallback(() => {
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
@@ -193,6 +230,7 @@ function Ch2Visual({
           enableOrbitControls: true,
           pageScroll: { onTurnStart, onTurnEnd },
           reducedMotion,
+          onFrame: updateLabel,
           initialTarget: {
             lat: activeFeatureRef.current.lat,
             lon: activeFeatureRef.current.lon,
@@ -221,6 +259,7 @@ function Ch2Visual({
     onTurnStart,
     reducedMotion,
     shouldLoadScene,
+    updateLabel,
   ]);
 
   // A layout effect so it runs before the passive cleanup above can dispose
@@ -256,7 +295,6 @@ function Ch2Visual({
 
   const handleCollapse = useCallback(() => {
     setExpanded(false);
-    expandButtonRef.current?.focus();
     if (isVisible) {
       sceneRef.current?.resume();
     }
@@ -297,13 +335,12 @@ function Ch2Visual({
       // Treat key activity the same as a drag: hide the label, then
       // recover after the reader stops pressing keys.
       isInteractingRef.current = true;
-      showAnnotationRef.current = false;
-      annotationRef.current?.classList.remove(styles.annotationVisible);
+      setAnnotationVisibility(false);
       if (hideTimer.current) clearTimeout(hideTimer.current);
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
       scheduleRecover();
     },
-    [scheduleRecover, scheduleRotationAnnouncement]
+    [scheduleRecover, scheduleRotationAnnouncement, setAnnotationVisibility]
   );
 
   // Drive camera + stage annotation visibility when the active feature
@@ -315,11 +352,11 @@ function Ch2Visual({
   //
   // Runs in a layout effect (before paint) so the camera is retargeted
   // before the next animation frame. activeFeatureRef updates during
-  // render, but the RAF loop projects the label from the live camera; if
-  // the snap waited for a passive effect (after paint), the loop would
-  // project the new feature through the old camera for one frame and
-  // flash the label off to the side. Snapping pre-paint keeps the camera
-  // and the projected label in sync.
+  // render, but a scene frame projects the label from the live camera; if
+  // the snap waited for a passive effect (after paint), a frame could
+  // project the new feature through the old camera and flash the label
+  // off to the side. Snapping pre-paint keeps the camera and the
+  // projected label in sync.
   useLayoutEffect(() => {
     if (!scene) return;
     if (isInteractingRef.current) return;
@@ -330,13 +367,12 @@ function Ch2Visual({
     });
 
     // Reduced motion: the camera snaps to the new feature this frame, so
-    // there's no tween to wait out. Don't force the label visible here:
-    // its on-screen position is set by the RAF loop, which sets position
-    // and visibility together in one tick. Revealing it from the effect
-    // would paint it for a frame at its previous (or initial 0,0) spot —
-    // off the sphere — before the loop repositions it. So just arm
-    // showAnnotationRef and disable the opacity transition (no fade), and
-    // let the loop reveal the label once it has a valid position.
+    // there's no tween to wait out. Don't update the label here: the
+    // projection still uses the old camera until the scene draws, so it
+    // would paint at its previous (or initial 0,0) spot, off the sphere.
+    // Just arm showAnnotationRef and disable the opacity transition (no
+    // fade); the frame that setCameraTarget requested places and reveals
+    // the label.
     if (reducedMotion) {
       showAnnotationRef.current = true;
       annotationRef.current?.classList.add(styles.annotationInstant);
@@ -348,18 +384,12 @@ function Ch2Visual({
     // new feature this frame, so a 300ms fade-out would briefly show the
     // new label at the wrong spot while the camera is still tweening.
     // The transition is re-enabled for the fade-in once the tween lands.
-    showAnnotationRef.current = false;
-    if (annotationRef.current) {
-      annotationRef.current.classList.add(styles.annotationInstant);
-      annotationRef.current.classList.remove(styles.annotationVisible);
-    }
+    annotationRef.current?.classList.add(styles.annotationInstant);
+    setAnnotationVisibility(false);
     if (hideTimer.current) clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => {
-      showAnnotationRef.current = true;
-      if (annotationRef.current) {
-        annotationRef.current.classList.remove(styles.annotationInstant);
-        annotationRef.current.classList.add(styles.annotationVisible);
-      }
+      annotationRef.current?.classList.remove(styles.annotationInstant);
+      setAnnotationVisibility(true);
     }, labelRevealDelay);
 
     return () => {
@@ -372,56 +402,8 @@ function Ch2Visual({
     activeFeature.lon,
     labelRevealDelay,
     reducedMotion,
+    setAnnotationVisibility,
   ]);
-
-  // RAF loop: keep the ring and label locked to the feature's projected
-  // screen position each frame. Manipulating DOM directly avoids React
-  // re-renders during the animation.
-  useEffect(() => {
-    if (!scene || !isVisible) {
-      return;
-    }
-
-    const tick = () => {
-      const handle = sceneRef.current;
-      const label = labelRef.current;
-      const feature = activeFeatureRef.current;
-
-      if (handle && label && canvasRef.current) {
-        const proj = handle.projectFeature(
-          feature.lat,
-          feature.lon,
-          feature.diameterKm
-        );
-        if (proj) {
-          // Label normally sits to the right of the feature point.
-          // On narrow canvases (or for features near the right edge)
-          // the text would clip against the visualSlot's overflow,
-          // so flip it to the left side when proj.x is past 60%.
-          const canvasWidth = canvasRef.current.clientWidth;
-          const flipLeft = proj.x > canvasWidth * 0.6;
-          label.style.left = `${proj.x}px`;
-          label.style.top = `${proj.y}px`;
-          label.classList.toggle(styles.labelFlipped, flipLeft);
-
-          // Hide whenever the feature is on the far side of the
-          // sphere (e.g., South Pole–Aitken basin).
-          const shouldShow = showAnnotationRef.current && proj.visible;
-          if (annotationRef.current) {
-            annotationRef.current.classList.toggle(
-              styles.annotationVisible,
-              shouldShow
-            );
-          }
-        }
-      }
-      rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    };
-  }, [isVisible, scene]);
 
   if (!webglAvailable) {
     return (
@@ -491,15 +473,13 @@ function Ch2Visual({
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {rotationAnnouncement}
       </p>
-      {expanded ? (
-        <MoonExpandDialog
-          isOpen={expanded}
-          onClose={handleCollapse}
-          triggerRef={expandButtonRef}
-          initialTarget={initialTarget}
-          reducedMotion={reducedMotion}
-        />
-      ) : null}
+      <MoonExpandDialog
+        isOpen={expanded}
+        onClose={handleCollapse}
+        triggerRef={expandButtonRef}
+        initialTarget={initialTarget}
+        reducedMotion={reducedMotion}
+      />
     </div>
   );
 }

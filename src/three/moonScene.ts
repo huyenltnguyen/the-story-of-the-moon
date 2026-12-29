@@ -59,6 +59,9 @@ export type MoonSceneOptions = {
     onTurnStart: () => void;
     onTurnEnd: () => void;
   };
+  /** Called after each frame is drawn, once the camera matrices that
+   * `projectFeature` reads are up to date. */
+  onFrame?: () => void;
 };
 
 const CAMERA_RADIUS_BASE = 2.5;
@@ -74,6 +77,12 @@ const CAMERA_POLAR_THRESHOLD_DEG = 85;
 // camera distance that keeps the whole disc inside the canvas on the
 // narrower of the two axes.
 const FIT_RADIUS = 1.15;
+
+const DAMPING_FACTOR = 0.05;
+// Frames to draw after the last drag move, so its glide fades out completely.
+// Each frame keeps 95% of the glide, and 0.95 ** 200 leaves far less than a
+// pixel. Stopping sooner would let the rest resurface at the next move.
+const GLIDE_FRAMES = 200;
 
 // Measure the element that actually drives layout. The canvas fills its
 // parent via CSS (width/height: 100%), so we read the parent's content box
@@ -292,6 +301,20 @@ export function createMoonScene(
   let texture8k: THREE.Texture | null = null;
   let disposed = false;
 
+  // Frames are drawn only while something changes. These are declared before
+  // the texture loader and the first camera target, which both call wake().
+  let frameId: number | null = null;
+  let paused = false;
+  let glideFramesLeft = 0;
+
+  function wake() {
+    if (disposed || paused || frameId !== null) {
+      return;
+    }
+
+    frameId = requestAnimationFrame(renderFrame);
+  }
+
   // Declared up front so the texture loader's reveal branch (below) can read it
   // even when a texture resolves synchronously (e.g. a cached image or a test
   // stub), before the controls block that also consumes it runs.
@@ -321,7 +344,39 @@ export function createMoonScene(
 
   const textureLoader = new THREE.TextureLoader();
 
+  type LoadImage = (
+    src: string,
+    onLoad: (texture: THREE.Texture) => void,
+    onError?: () => void
+  ) => void;
+
+  const loadElementTexture: LoadImage = (src, onLoad, onError) => {
+    textureLoader.load(src, onLoad, undefined, onError);
+  };
+
+  // Uploading a bitmap blocks the page for much less time than an image element.
+  const loadBitmapTexture: LoadImage = (src, onLoad, onError) => {
+    new THREE.ImageBitmapLoader().load(
+      src,
+      (bitmap) => {
+        const bitmapTexture = new THREE.Texture(bitmap);
+        // WebGL can't flip a bitmap at upload, so the texture is read upside
+        // down. Flipping it in createImageBitmap is unreliable before Safari 17:
+        // three.js's own GLTFLoader avoids bitmaps there.
+        bitmapTexture.flipY = false;
+        bitmapTexture.repeat.y = -1;
+        bitmapTexture.offset.y = 1;
+        bitmapTexture.needsUpdate = true;
+        bitmapTexture.addEventListener('dispose', () => bitmap.close());
+        onLoad(bitmapTexture);
+      },
+      undefined,
+      onError
+    );
+  };
+
   const loadTexture = (
+    load: LoadImage,
     primarySrc: string,
     fallbackSrc: string,
     onLoad: (texture: THREE.Texture) => void
@@ -331,28 +386,30 @@ export function createMoonScene(
         loadedTexture.dispose();
         return;
       }
+      loadedTexture.colorSpace = THREE.SRGBColorSpace;
       onLoad(loadedTexture);
     };
 
-    textureLoader.load(primarySrc, handleLoad, undefined, () => {
+    load(primarySrc, handleLoad, () => {
       if (primarySrc === fallbackSrc || disposed) {
         return;
       }
-      textureLoader.load(fallbackSrc, handleLoad);
+      load(fallbackSrc, handleLoad);
     });
   };
 
   loadTexture(
+    loadElementTexture,
     publicAssetUrl('/moon/moon-2k.avif'),
     publicAssetUrl('/moon/moon-2k.jpg'),
     (loadedTexture) => {
-      loadedTexture.colorSpace = THREE.SRGBColorSpace;
       texture2k = loadedTexture;
       material.map = loadedTexture;
       material.needsUpdate = true;
+      wake();
 
       // Reveal the now-textured Moon. Snap straight to visible under reduced
-      // motion; otherwise arm the fade driven by renderFrame. If the loop is
+      // motion; otherwise arm the fade driven by renderFrame. If the scene is
       // paused when the texture lands, the elapsed time will already exceed
       // MOON_REVEAL_MS by the time it resumes, so the fade snaps to full on the
       // first frame rather than replaying when the reader scrolls it into view.
@@ -371,13 +428,14 @@ export function createMoonScene(
         ).matches
       ) {
         loadTexture(
+          loadBitmapTexture,
           publicAssetUrl('/moon/moon-8k.avif'),
           publicAssetUrl('/moon/moon-8k.jpg'),
           (hiResTexture) => {
-            hiResTexture.colorSpace = THREE.SRGBColorSpace;
             texture8k = hiResTexture;
             material.map = hiResTexture;
             material.needsUpdate = true;
+            wake();
           }
         );
       }
@@ -388,13 +446,27 @@ export function createMoonScene(
   controls.enablePan = false;
   controls.enableZoom = false;
   controls.enableDamping = !reducedMotion;
-  controls.dampingFactor = 0.05;
+  controls.dampingFactor = DAMPING_FACTOR;
   controls.autoRotate = options?.autoRotate ?? true;
   controls.autoRotateSpeed = 0.3;
   controls.enabled = options?.enableOrbitControls ?? true;
   const stopSharingTouch = options?.pageScroll
     ? shareTouchWithPageScroll(canvas, controls, options.pageScroll)
     : null;
+
+  // A drag moves the camera inside OrbitControls' own move handler, so each
+  // move with a button or finger down needs a frame to show it.
+  const onDragMove = (event: PointerEvent) => {
+    if (event.buttons === 0) {
+      return;
+    }
+
+    if (controls.enableDamping) {
+      glideFramesLeft = GLIDE_FRAMES;
+    }
+    wake();
+  };
+  canvas.addEventListener('pointermove', onDragMove);
 
   // Tween source/target for smooth camera moves between steps
   const tweenFrom = new THREE.Vector3().copy(camera.position);
@@ -425,6 +497,7 @@ export function createMoonScene(
       cameraRadius
     );
     tweenTo.set(x, y, z);
+    wake();
 
     // Reduced motion: snap straight to the target. No tween for the
     // render loop to drive, so cancel any in-flight one.
@@ -463,6 +536,7 @@ export function createMoonScene(
     lastObservedWidth = nextSize.width;
     lastObservedHeight = nextSize.height;
     renderer.setSize(nextSize.width, nextSize.height, false);
+    wake();
     const aspect = nextSize.width / nextSize.height;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
@@ -486,7 +560,8 @@ export function createMoonScene(
   });
   resizeObserver.observe(canvas.parentElement ?? canvas);
 
-  const renderFrame = () => {
+  function renderFrame() {
+    frameId = null;
     if (tweenDuration > 0) {
       const elapsed = performance.now() - tweenStart;
       const t = Math.min(elapsed / tweenDuration, 1);
@@ -518,29 +593,36 @@ export function createMoonScene(
     }
     controls.update();
     renderer.render(scene, camera);
-  };
+    options?.onFrame?.();
 
-  let isLoopRunning = false;
-
-  const resume = () => {
-    if (disposed || isLoopRunning) {
-      return;
+    if (glideFramesLeft > 0) {
+      glideFramesLeft -= 1;
     }
 
-    isLoopRunning = true;
-    renderer.setAnimationLoop(renderFrame);
+    if (
+      tweenDuration > 0 ||
+      moonRevealing ||
+      controls.autoRotate ||
+      glideFramesLeft > 0
+    ) {
+      wake();
+    }
+  }
+
+  const resume = () => {
+    paused = false;
+    wake();
   };
 
   const pause = () => {
-    if (!isLoopRunning) {
-      return;
+    paused = true;
+    if (frameId !== null) {
+      cancelAnimationFrame(frameId);
+      frameId = null;
     }
-
-    isLoopRunning = false;
-    renderer.setAnimationLoop(null);
   };
 
-  resume();
+  wake();
 
   // Reused vectors for projectFeature so we don't allocate per frame.
   const projCenter = new THREE.Vector3();
@@ -580,6 +662,7 @@ export function createMoonScene(
       );
       camera.position.setFromSpherical(spherical);
       camera.lookAt(0, 0, 0);
+      wake();
     },
     projectFeature(
       lat: number,
@@ -633,6 +716,7 @@ export function createMoonScene(
       pause();
       resizeObserver.disconnect();
       stopSharingTouch?.();
+      canvas.removeEventListener('pointermove', onDragMove);
       controls.dispose();
       geometry.dispose();
       material.dispose();

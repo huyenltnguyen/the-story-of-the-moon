@@ -1,7 +1,7 @@
 /* Ch2 — sticky moon + stepped features.
  *
- * The annotation ring is driven by moonScene.projectFeature() each
- * animation frame: position and size reflect the feature's true
+ * The annotation ring is driven by moonScene.projectFeature() on each
+ * frame the scene draws: position and size reflect the feature's true
  * location on the sphere as projected through the current camera.
  */
 
@@ -321,7 +321,7 @@
 }
 
 .label {
-  /* left/top set via inline style each frame — these coordinates are
+  /* left/top set via inline style as the Moon is drawn — these coordinates are
    * the feature's projected screen position. The text is offset to the
    * right of that point via padding, with a leader dash drawn between. */
   position: absolute;
