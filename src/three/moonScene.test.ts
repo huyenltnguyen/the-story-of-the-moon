@@ -8,6 +8,8 @@ import { cameraPositionToLatLon, createMoonScene } from '@/three/moonScene';
 // OrbitControls are real, wrapped so tests can reach the instances.
 let deferTextures = false;
 let pendingTextures: Array<() => void> = [];
+let failAvifBitmaps = false;
+let bitmaps: Array<{ close: ReturnType<typeof vi.fn> }> = [];
 
 vi.mock('three', async (importOriginal) => {
   const actual = await importOriginal<typeof import('three')>();
@@ -31,6 +33,33 @@ vi.mock('three', async (importOriginal) => {
             finish();
           }
         }),
+      };
+    }),
+    ImageBitmapLoader: vi.fn(function MockImageBitmapLoader() {
+      return {
+        load: vi.fn(
+          (
+            url: string,
+            onLoad: (bitmap: unknown) => void,
+            _: undefined,
+            onError?: () => void
+          ) => {
+            const finish = () => {
+              if (failAvifBitmaps && url.endsWith('.avif')) {
+                onError?.();
+                return;
+              }
+              const bitmap = { close: vi.fn() };
+              bitmaps.push(bitmap);
+              onLoad(bitmap);
+            };
+            if (deferTextures) {
+              pendingTextures.push(finish);
+            } else {
+              finish();
+            }
+          }
+        ),
       };
     }),
     WebGLRenderer: vi.fn(function MockWebGLRenderer() {
@@ -153,6 +182,8 @@ describe('createMoonScene', () => {
     lastObserved = null;
     deferTextures = false;
     pendingTextures = [];
+    failAvifBitmaps = false;
+    bitmaps = [];
     frames.clear();
     vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
       nextFrameId += 1;
@@ -511,6 +542,84 @@ describe('createMoonScene', () => {
     parent.clientWidth = 802;
     lastResizeCallback?.([], {} as ResizeObserver);
     expect(rendererInstance.setSize).toHaveBeenCalledWith(802, 600, false);
+  });
+
+  describe('on a high-density desktop', () => {
+    beforeEach(() => {
+      vi.mocked(window.matchMedia).mockReturnValue({
+        matches: true,
+      } as MediaQueryList);
+    });
+
+    const bitmapLoaders = () =>
+      vi.mocked(THREE.ImageBitmapLoader).mock.results.map(
+        (result) =>
+          result.value as unknown as {
+            load: ReturnType<typeof vi.fn>;
+          }
+      );
+    const requestedBitmaps = () =>
+      bitmapLoaders().flatMap((loader) =>
+        loader.load.mock.calls.map(([url]) => url)
+      );
+    const moonMap = () =>
+      (
+        vi.mocked(THREE.MeshBasicMaterial).mock.results[0]
+          ?.value as THREE.MeshBasicMaterial
+      ).map;
+
+    it('should load the large texture as a bitmap and turn it the right way up', () => {
+      createMoonScene(makeMockCanvas());
+
+      expect(requestedBitmaps()).toEqual(['/moon/moon-8k.avif']);
+      expect(moonMap()?.image).toBe(bitmaps[0]);
+      // The top of the sphere (v = 1) reads the bitmap's first row (v = 0).
+      moonMap()?.updateMatrix();
+      const top = new THREE.Vector2(0.25, 1);
+      expect(moonMap()?.transformUv(top).toArray()).toEqual([0.25, 0]);
+      expect(moonMap()?.colorSpace).toBe(THREE.SRGBColorSpace);
+    });
+
+    it('should not load the large texture elsewhere', () => {
+      vi.mocked(window.matchMedia).mockReturnValue({
+        matches: false,
+      } as MediaQueryList);
+
+      createMoonScene(makeMockCanvas());
+
+      expect(requestedBitmaps()).toEqual([]);
+    });
+
+    it('should fall back to the JPEG when the AVIF cannot be decoded', () => {
+      failAvifBitmaps = true;
+
+      createMoonScene(makeMockCanvas());
+
+      expect(requestedBitmaps()).toEqual([
+        '/moon/moon-8k.avif',
+        '/moon/moon-8k.jpg',
+      ]);
+      expect(moonMap()?.image).toBe(bitmaps[0]);
+    });
+
+    it('should close the bitmap on dispose()', () => {
+      const handle = createMoonScene(makeMockCanvas());
+
+      handle?.dispose();
+
+      expect(bitmaps[0].close).toHaveBeenCalledTimes(1);
+    });
+
+    it('should close a bitmap that arrives after dispose()', () => {
+      deferTextures = true;
+      const handle = createMoonScene(makeMockCanvas());
+      pendingTextures.shift()?.();
+
+      handle?.dispose();
+      pendingTextures.shift()?.();
+
+      expect(bitmaps[0].close).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('in the scrolling page', () => {

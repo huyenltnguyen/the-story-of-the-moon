@@ -344,7 +344,39 @@ export function createMoonScene(
 
   const textureLoader = new THREE.TextureLoader();
 
+  type LoadImage = (
+    src: string,
+    onLoad: (texture: THREE.Texture) => void,
+    onError?: () => void
+  ) => void;
+
+  const loadElementTexture: LoadImage = (src, onLoad, onError) => {
+    textureLoader.load(src, onLoad, undefined, onError);
+  };
+
+  // Uploading a bitmap blocks the page for much less time than an image element.
+  const loadBitmapTexture: LoadImage = (src, onLoad, onError) => {
+    new THREE.ImageBitmapLoader().load(
+      src,
+      (bitmap) => {
+        const bitmapTexture = new THREE.Texture(bitmap);
+        // WebGL can't flip a bitmap at upload, so the texture is read upside
+        // down. Flipping it in createImageBitmap is unreliable before Safari 17:
+        // three.js's own GLTFLoader avoids bitmaps there.
+        bitmapTexture.flipY = false;
+        bitmapTexture.repeat.y = -1;
+        bitmapTexture.offset.y = 1;
+        bitmapTexture.needsUpdate = true;
+        bitmapTexture.addEventListener('dispose', () => bitmap.close());
+        onLoad(bitmapTexture);
+      },
+      undefined,
+      onError
+    );
+  };
+
   const loadTexture = (
+    load: LoadImage,
     primarySrc: string,
     fallbackSrc: string,
     onLoad: (texture: THREE.Texture) => void
@@ -354,22 +386,23 @@ export function createMoonScene(
         loadedTexture.dispose();
         return;
       }
+      loadedTexture.colorSpace = THREE.SRGBColorSpace;
       onLoad(loadedTexture);
     };
 
-    textureLoader.load(primarySrc, handleLoad, undefined, () => {
+    load(primarySrc, handleLoad, () => {
       if (primarySrc === fallbackSrc || disposed) {
         return;
       }
-      textureLoader.load(fallbackSrc, handleLoad);
+      load(fallbackSrc, handleLoad);
     });
   };
 
   loadTexture(
+    loadElementTexture,
     publicAssetUrl('/moon/moon-2k.avif'),
     publicAssetUrl('/moon/moon-2k.jpg'),
     (loadedTexture) => {
-      loadedTexture.colorSpace = THREE.SRGBColorSpace;
       texture2k = loadedTexture;
       material.map = loadedTexture;
       material.needsUpdate = true;
@@ -395,10 +428,10 @@ export function createMoonScene(
         ).matches
       ) {
         loadTexture(
+          loadBitmapTexture,
           publicAssetUrl('/moon/moon-8k.avif'),
           publicAssetUrl('/moon/moon-8k.jpg'),
           (hiResTexture) => {
-            hiResTexture.colorSpace = THREE.SRGBColorSpace;
             texture8k = hiResTexture;
             material.map = hiResTexture;
             material.needsUpdate = true;

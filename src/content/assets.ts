@@ -8,7 +8,7 @@ const assets = [
       'NASA Goddard Scientific Visualization Studio (CGI Moon Kit, SVS 4720)',
     sourceUrl: 'https://svs.gsfc.nasa.gov/4720/',
     originalImageUrl:
-      'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_2k.jpg',
+      'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_16bit_srgb_8k.tif',
     author: 'Ernie Wright, NASA Goddard',
     license: 'PD-USGov-NASA',
     licenseUrl: 'https://www.nasa.gov/nasa-brand-center/images-and-media/',
