@@ -256,7 +256,6 @@ function Ch2Visual({
 
   const handleCollapse = useCallback(() => {
     setExpanded(false);
-    expandButtonRef.current?.focus();
     if (isVisible) {
       sceneRef.current?.resume();
     }
@@ -491,15 +490,13 @@ function Ch2Visual({
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {rotationAnnouncement}
       </p>
-      {expanded ? (
-        <MoonExpandDialog
-          isOpen={expanded}
-          onClose={handleCollapse}
-          triggerRef={expandButtonRef}
-          initialTarget={initialTarget}
-          reducedMotion={reducedMotion}
-        />
-      ) : null}
+      <MoonExpandDialog
+        isOpen={expanded}
+        onClose={handleCollapse}
+        triggerRef={expandButtonRef}
+        initialTarget={initialTarget}
+        reducedMotion={reducedMotion}
+      />
     </div>
   );
 }

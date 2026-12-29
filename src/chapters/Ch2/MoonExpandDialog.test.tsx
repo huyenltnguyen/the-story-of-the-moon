@@ -251,15 +251,21 @@ describe('MoonExpandDialog', () => {
     expect(ancestorKeyDown).not.toHaveBeenCalled();
   });
 
-  it('should dispose the overlay scene when it closes', async () => {
+  it('should dispose the overlay scene while its canvas is still on the page', async () => {
     const { rerender } = render(<DialogHarness isOpen />);
 
     await waitFor(() => {
       expect(createMoonScene).toHaveBeenCalled();
     });
 
+    const canvas = document.querySelector('canvas');
+    let connectedAtDispose: boolean | undefined;
+    handle.dispose.mockImplementationOnce(() => {
+      connectedAtDispose = canvas?.isConnected;
+    });
+
     rerender(<DialogHarness isOpen={false} />);
 
-    expect(handle.dispose).toHaveBeenCalled();
+    expect(connectedAtDispose).toBe(true);
   });
 });
