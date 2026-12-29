@@ -5,6 +5,15 @@ import {
   ANIMATIONS_STORAGE_KEY,
   REDUCED_MOTION_ATTRIBUTE,
 } from './hooks/useAnimationsPreference';
+// Keep Lato on version 5. Version 6 packages a redesigned Lato with different
+// letter widths, which rewraps the text.
+import '@fontsource/lato/latin-400.css';
+import '@fontsource/lato/latin-400-italic.css';
+import '@fontsource/lato/latin-700.css';
+// The isotope chart uses the Greek letter delta.
+import '@fontsource/jetbrains-mono/greek-400.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
 import './styles/tokens.css';
 import './styles/globals.css';
 
