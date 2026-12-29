@@ -159,4 +159,90 @@ describe('ImageCompareSlider', () => {
     fireEvent.pointerUp(frame, { pointerId: 7 });
     expect(slider).toHaveAttribute('aria-valuenow', '100');
   });
+
+  describe('with touch', () => {
+    function renderTouchHarness() {
+      const { container } = render(<Harness />);
+      const frame = container.querySelector<HTMLDivElement>('[class*="frame"]');
+
+      if (!frame) {
+        throw new Error('Expected the comparison frame.');
+      }
+
+      frame.setPointerCapture = vi.fn();
+      frame.releasePointerCapture = vi.fn();
+      frame.hasPointerCapture = vi.fn().mockReturnValue(true);
+      frame.getBoundingClientRect = () => new DOMRect(0, 0, 400, 400);
+
+      return {
+        frame,
+        slider: screen.getByRole('slider', {
+          name: 'Compare Hertzsprung views',
+        }),
+      };
+    }
+
+    const touch = (clientX: number, clientY: number) => ({
+      pointerId: 3,
+      pointerType: 'touch',
+      button: 0,
+      clientX,
+      clientY,
+    });
+
+    it.each([
+      { end: 'canceled by the scroll', finish: fireEvent.pointerCancel },
+      { end: 'lifted', finish: fireEvent.pointerUp },
+    ])(
+      'should leave the value alone when a vertical swipe is $end',
+      ({ finish }) => {
+        const { frame, slider } = renderTouchHarness();
+
+        fireEvent.pointerDown(frame, touch(100, 300));
+        fireEvent.pointerMove(frame, touch(96, 270));
+        // Drifting sideways later must not revive the gesture.
+        fireEvent.pointerMove(frame, touch(300, 250));
+        finish(frame, touch(300, 250));
+
+        expect(slider).toHaveAttribute('aria-valuenow', '50');
+        expect(slider).not.toHaveFocus();
+      }
+    );
+
+    it('should follow a sideways swipe', () => {
+      const { frame, slider } = renderTouchHarness();
+
+      fireEvent.pointerDown(frame, touch(200, 200));
+      expect(slider).toHaveAttribute('aria-valuenow', '50');
+
+      fireEvent.pointerMove(frame, touch(240, 205));
+      expect(slider).toHaveAttribute('aria-valuenow', '60');
+      expect(slider).toHaveFocus();
+
+      fireEvent.pointerMove(frame, touch(320, 260));
+      expect(slider).toHaveAttribute('aria-valuenow', '80');
+    });
+
+    it('should set the value when a tap is released', () => {
+      const { frame, slider } = renderTouchHarness();
+
+      fireEvent.pointerDown(frame, touch(100, 200));
+      expect(slider).toHaveAttribute('aria-valuenow', '50');
+
+      fireEvent.pointerUp(frame, touch(100, 200));
+      expect(slider).toHaveAttribute('aria-valuenow', '25');
+      expect(slider).toHaveFocus();
+    });
+
+    it('should change nothing when a touch is canceled before it moves', () => {
+      const { frame, slider } = renderTouchHarness();
+
+      fireEvent.pointerDown(frame, touch(100, 200));
+      fireEvent.pointerCancel(frame, touch(100, 200));
+      fireEvent.pointerUp(frame, touch(100, 200));
+
+      expect(slider).toHaveAttribute('aria-valuenow', '50');
+      expect(slider).not.toHaveFocus();
+    });
+  });
 });

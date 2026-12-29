@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import { cameraPositionToLatLon, createMoonScene } from '@/three/moonScene';
 
@@ -82,7 +83,12 @@ vi.mock('three', () => {
 });
 
 vi.mock('three/addons/controls/OrbitControls.js', () => ({
-  OrbitControls: vi.fn(function OrbitControls() {
+  OrbitControls: vi.fn(function OrbitControls(
+    _camera: unknown,
+    canvas: HTMLCanvasElement
+  ) {
+    // The real controls write this when they connect.
+    canvas.style.touchAction = 'none';
     return {
       enablePan: true,
       enableZoom: true,
@@ -93,6 +99,7 @@ vi.mock('three/addons/controls/OrbitControls.js', () => ({
       update: vi.fn(),
       dispose: vi.fn(),
       enabled: true,
+      rotateSpeed: 1,
     };
   }),
 }));
@@ -120,8 +127,13 @@ function makeMockCanvas(webglAvailable = true) {
     clientWidth: 800,
     clientHeight: 600,
   };
+  const events = new EventTarget();
   return {
     getContext: vi.fn().mockReturnValue(webglAvailable ? {} : null),
+    style: { touchAction: '' },
+    addEventListener: events.addEventListener.bind(events),
+    removeEventListener: events.removeEventListener.bind(events),
+    dispatchEvent: events.dispatchEvent.bind(events),
     clientWidth: 800,
     clientHeight: 600,
     parentElement,
@@ -487,5 +499,106 @@ describe('createMoonScene', () => {
     parent.clientWidth = 802;
     lastResizeCallback?.([], {} as ResizeObserver);
     expect(rendererInstance.setSize).toHaveBeenCalledWith(802, 600, false);
+  });
+
+  describe('in the scrolling page', () => {
+    function createPageScene() {
+      const canvas = makeMockCanvas(true);
+      const onTurnStart = vi.fn();
+      const onTurnEnd = vi.fn();
+      const handle = createMoonScene(canvas, {
+        pageScroll: { onTurnStart, onTurnEnd },
+      });
+      const controls = vi.mocked(OrbitControls).mock.results[0]
+        ?.value as OrbitControls;
+      const send = (
+        type: string,
+        clientX: number,
+        clientY: number,
+        pointerType = 'touch'
+      ) => {
+        canvas.dispatchEvent(
+          Object.assign(new Event(type), {
+            pointerId: 1,
+            pointerType,
+            button: 0,
+            clientX,
+            clientY,
+          })
+        );
+      };
+
+      return { canvas, handle, controls, onTurnStart, onTurnEnd, send };
+    }
+
+    it('should let the page scroll from the canvas only when asked to', () => {
+      expect(createPageScene().canvas.style.touchAction).toBe('pan-y');
+
+      const expanded = makeMockCanvas(true);
+      createMoonScene(expanded);
+      expect(expanded.style.touchAction).toBe('none');
+    });
+
+    it('should hold rotation until a touch heads sideways', () => {
+      const { controls, onTurnStart, onTurnEnd, send } = createPageScene();
+
+      send('pointerdown', 100, 100);
+      expect(controls.rotateSpeed).toBe(0);
+      send('pointermove', 103, 101);
+      expect(controls.rotateSpeed).toBe(0);
+      expect(onTurnStart).not.toHaveBeenCalled();
+
+      send('pointermove', 130, 104);
+      expect(controls.rotateSpeed).toBe(1);
+      // Once turning, any direction keeps turning.
+      send('pointermove', 130, 300);
+      expect(controls.rotateSpeed).toBe(1);
+      expect(onTurnStart).toHaveBeenCalledTimes(1);
+      expect(onTurnEnd).not.toHaveBeenCalled();
+
+      send('pointerup', 130, 300);
+      expect(onTurnEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it('should report no turn for a swipe that scrolls the page', () => {
+      const { controls, onTurnStart, onTurnEnd, send } = createPageScene();
+
+      send('pointerdown', 100, 300);
+      send('pointermove', 102, 260);
+      send('pointercancel', 102, 260);
+
+      expect(controls.rotateSpeed).toBe(0);
+      expect(onTurnStart).not.toHaveBeenCalled();
+      expect(onTurnEnd).not.toHaveBeenCalled();
+    });
+
+    it('should start a mouse turn on the first move, not on the press', () => {
+      const { controls, onTurnStart, onTurnEnd, send } = createPageScene();
+      // A swipe first, so the mouse has a held speed to restore.
+      send('pointerdown', 100, 300);
+      send('pointercancel', 100, 260);
+
+      send('pointerdown', 100, 100, 'mouse');
+      send('pointerup', 100, 100, 'mouse');
+      expect(onTurnStart).not.toHaveBeenCalled();
+      expect(onTurnEnd).not.toHaveBeenCalled();
+
+      send('pointerdown', 100, 100, 'mouse');
+      send('pointermove', 100, 102, 'mouse');
+      expect(controls.rotateSpeed).toBe(1);
+      expect(onTurnStart).toHaveBeenCalledTimes(1);
+      send('pointercancel', 100, 102, 'mouse');
+      expect(onTurnEnd).toHaveBeenCalledTimes(1);
+    });
+
+    it('should stop listening once disposed', () => {
+      const { handle, onTurnStart, send } = createPageScene();
+
+      handle?.dispose();
+      send('pointerdown', 100, 100);
+      send('pointermove', 140, 100);
+
+      expect(onTurnStart).not.toHaveBeenCalled();
+    });
   });
 });

@@ -123,6 +123,38 @@ function Ch2Visual({
     }, 1200);
   }, [clearRotationAnnouncement, labelRevealDelay, setAnnotationVisibility]);
 
+  // Free-rotate interaction.
+  //
+  // While the reader is dragging the Moon, the annotation label is
+  // hidden (it would lie about where the feature is). When the reader
+  // releases and stays idle for IDLE_MS, we re-center the camera on
+  // the currently active step's feature and bring the label back.
+  // Scroll-step changes during interaction are deferred so the camera
+  // tween doesn't fight the user's drag. The scene reports a turn only
+  // once the Moon is actually being dragged, so a press or a swipe that
+  // scrolls the page leaves the label and any pending recovery alone.
+  const onTurnStart = useCallback(() => {
+    isInteractingRef.current = true;
+    setAnnotationVisibility(false);
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    cancelRotationAnnouncement();
+  }, [cancelRotationAnnouncement, setAnnotationVisibility]);
+
+  const onTurnEnd = useCallback(() => {
+    isInteractingRef.current = false;
+    scheduleRotationAnnouncement();
+    scheduleRecover();
+  }, [scheduleRecover, scheduleRotationAnnouncement]);
+
+  useEffect(
+    () => () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      cancelRotationAnnouncement();
+    },
+    [cancelRotationAnnouncement]
+  );
+
   useEffect(() => {
     if (!scene || isInteractingRef.current) {
       return;
@@ -159,6 +191,7 @@ function Ch2Visual({
           // Controls are enabled so the reader can free-rotate the Moon
           // by dragging. Scroll-step re-targeting is handled below.
           enableOrbitControls: true,
+          pageScroll: { onTurnStart, onTurnEnd },
           reducedMotion,
           initialTarget: {
             lat: activeFeatureRef.current.lat,
@@ -182,7 +215,13 @@ function Ch2Visual({
       sceneRef.current = null;
       setScene(null);
     };
-  }, [clearRotationAnnouncement, reducedMotion, shouldLoadScene]);
+  }, [
+    clearRotationAnnouncement,
+    onTurnEnd,
+    onTurnStart,
+    reducedMotion,
+    shouldLoadScene,
+  ]);
 
   // A layout effect so it runs before the passive cleanup above can dispose
   // the scene it is about to pause or resume.
@@ -222,53 +261,6 @@ function Ch2Visual({
       sceneRef.current?.resume();
     }
   }, [isVisible]);
-
-  // Free-rotate interaction.
-  //
-  // While the reader is dragging the Moon, the annotation label is
-  // hidden (it would lie about where the feature is). When the reader
-  // releases and stays idle for IDLE_MS, we re-center the camera on
-  // the currently active step's feature and bring the label back.
-  // Scroll-step changes during interaction are deferred so the camera
-  // tween doesn't fight the user's drag.
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const onPointerDown = () => {
-      isInteractingRef.current = true;
-      setAnnotationVisibility(false);
-      if (hideTimer.current) clearTimeout(hideTimer.current);
-      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-      cancelRotationAnnouncement();
-    };
-
-    const onPointerRelease = () => {
-      if (!isInteractingRef.current) return;
-      isInteractingRef.current = false;
-      scheduleRotationAnnouncement();
-      scheduleRecover();
-    };
-
-    canvas.addEventListener('pointerdown', onPointerDown);
-    canvas.addEventListener('pointerup', onPointerRelease);
-    canvas.addEventListener('pointercancel', onPointerRelease);
-    canvas.addEventListener('pointerleave', onPointerRelease);
-
-    return () => {
-      canvas.removeEventListener('pointerdown', onPointerDown);
-      canvas.removeEventListener('pointerup', onPointerRelease);
-      canvas.removeEventListener('pointercancel', onPointerRelease);
-      canvas.removeEventListener('pointerleave', onPointerRelease);
-      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
-      cancelRotationAnnouncement();
-    };
-  }, [
-    cancelRotationAnnouncement,
-    scheduleRecover,
-    scheduleRotationAnnouncement,
-    setAnnotationVisibility,
-  ]);
 
   // Keyboard rotation: arrow keys spin the Moon while the visual
   // region has focus. Same idle-recover behavior as drag — once the
