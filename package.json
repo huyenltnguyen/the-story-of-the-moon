@@ -30,6 +30,8 @@
     "*.{js,mjs,cjs,json,md,css,html,yaml,yml}": "prettier --write"
   },
   "dependencies": {
+    "@fontsource/jetbrains-mono": "5.3.1",
+    "@fontsource/lato": "5.3.1",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "three": "^0.170.0"
