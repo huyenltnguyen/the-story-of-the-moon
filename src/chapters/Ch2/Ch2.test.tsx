@@ -574,12 +574,11 @@ describe('Ch2', () => {
     expect(rotationRegion.textContent).toBe('');
   });
 
-  it('should announce a debounced coordinate update after pointer drag release', async () => {
+  async function renderInlineMoon() {
     viewportState = {
       isNearViewport: true,
       isVisible: false,
     };
-    sceneHandle.getCameraLatLon.mockReturnValue({ lat: -8.4, lon: 22.1 });
 
     render(<Ch2 />);
 
@@ -589,28 +588,101 @@ describe('Ch2', () => {
     sceneHandle.setCameraTarget.mockClear();
 
     const visualGroup = screen.getByRole('group', {
-      name: 'Interactive view of the Moon; use arrow keys to rotate, and after you stop the view re-centers on the active feature.',
+      name: /^Interactive view of the Moon/,
     });
-    const liveRegions = visualGroup.querySelectorAll('[aria-live="polite"]');
-    const rotationRegion = Array.from(liveRegions).find((region) =>
+    const liveRegions = Array.from(
+      visualGroup.querySelectorAll('[aria-live="polite"]')
+    );
+    const rotationRegion = liveRegions.find((region) =>
       region.classList.contains('sr-only')
     );
+    const annotationRegion = liveRegions.find(
+      (region) => !region.classList.contains('sr-only')
+    );
     const canvas = visualGroup.querySelector('canvas');
+    const pageScroll = createMoonScene.mock.calls[0][1]?.pageScroll as {
+      onTurnStart: () => void;
+      onTurnEnd: () => void;
+    };
 
-    if (!rotationRegion || !canvas) {
-      throw new Error('Expected the Ch2 visual canvas and hidden live region.');
+    if (!rotationRegion || !annotationRegion || !canvas) {
+      throw new Error('Expected the Ch2 visual canvas and live regions.');
     }
 
-    vi.useFakeTimers();
-    fireEvent.pointerDown(canvas);
-    fireEvent.pointerUp(canvas);
+    return {
+      visualGroup,
+      rotationRegion,
+      annotationRegion,
+      canvas,
+      pageScroll,
+    };
+  }
 
+  it('should announce a debounced coordinate update after a drag turns the Moon', async () => {
+    sceneHandle.getCameraLatLon.mockReturnValue({ lat: -8.4, lon: 22.1 });
+    const { rotationRegion, pageScroll } = await renderInlineMoon();
+
+    vi.useFakeTimers();
+    act(() => {
+      pageScroll.onTurnStart();
+      pageScroll.onTurnEnd();
+    });
     act(() => {
       vi.advanceTimersByTime(600);
     });
 
     expect(sceneHandle.getCameraLatLon).toHaveBeenCalledTimes(1);
     expect(rotationRegion.textContent).toContain('Viewing 8.4°S 22.1°E');
+  });
+
+  it('should cancel a pending re-center while the Moon is being turned', async () => {
+    const { visualGroup, pageScroll } = await renderInlineMoon();
+
+    vi.useFakeTimers();
+    fireEvent.keyDown(visualGroup, { key: 'ArrowRight' });
+    act(() => {
+      pageScroll.onTurnStart();
+    });
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(sceneHandle.setCameraTarget).not.toHaveBeenCalled();
+
+    act(() => {
+      pageScroll.onTurnEnd();
+    });
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(sceneHandle.setCameraTarget).toHaveBeenCalledTimes(1);
+  });
+
+  it('should keep the label and a pending re-center through a press that turns nothing', async () => {
+    const { visualGroup, annotationRegion, canvas } = await renderInlineMoon();
+
+    vi.useFakeTimers();
+    fireEvent.keyDown(visualGroup, { key: 'ArrowRight' });
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    sceneHandle.setCameraTarget.mockClear();
+
+    // Press while the label is still waiting to reappear.
+    fireEvent.pointerDown(canvas);
+    fireEvent.pointerCancel(canvas);
+    act(() => {
+      vi.advanceTimersByTime(950);
+    });
+    expect(annotationRegion.className).toMatch(/annotationVisible/);
+
+    // Press while the re-center is still pending.
+    fireEvent.keyDown(visualGroup, { key: 'ArrowRight' });
+    fireEvent.pointerDown(canvas);
+    fireEvent.pointerCancel(canvas);
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(sceneHandle.setCameraTarget).toHaveBeenCalledTimes(1);
   });
 
   it('should render the expand button with an accessible name and keep it keyboard reachable', async () => {

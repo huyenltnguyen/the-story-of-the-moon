@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BP_DESKTOP } from '@/utils/breakpoints';
+import { getGestureDirection } from '@/utils/gestureDirection';
 import { publicAssetUrl } from '@/utils/publicAssetUrl';
 
 export type FeatureProjection = {
@@ -50,6 +51,14 @@ export type MoonSceneOptions = {
    * instead of tweening, and drag has no damping glide. The reader can
    * still rotate the sphere by hand; only automatic motion is removed. */
   reducedMotion?: boolean;
+  /** For a scene that sits inside the scrolling page: a vertical touch swipe
+   * scrolls the page, and only a sideways one starts turning the Moon. The
+   * callbacks report when the reader starts and stops turning it; a press or a
+   * swipe that scrolls reports neither. */
+  pageScroll?: {
+    onTurnStart: () => void;
+    onTurnEnd: () => void;
+  };
 };
 
 const CAMERA_RADIUS_BASE = 2.5;
@@ -76,6 +85,88 @@ function getCanvasSize(canvas: HTMLCanvasElement) {
   return {
     width: Math.max(box.clientWidth, 1),
     height: Math.max(box.clientHeight, 1),
+  };
+}
+
+// Keeps OrbitControls from rotating on a touch until the gesture is mostly
+// sideways. `pan-y` alone lets it see a move or two before the browser claims a
+// vertical swipe and cancels the pointer, which would nudge the Moon each time.
+// Returns a function that removes the listeners.
+function shareTouchWithPageScroll(
+  canvas: HTMLCanvasElement,
+  controls: OrbitControls,
+  { onTurnStart, onTurnEnd }: NonNullable<MoonSceneOptions['pageScroll']>
+) {
+  // Set after OrbitControls connects, which writes `none`.
+  canvas.style.touchAction = 'pan-y';
+  const { rotateSpeed } = controls;
+  let gesture: {
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    isTouch: boolean;
+    turning: boolean;
+  } | null = null;
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (gesture || event.button !== 0) {
+      return;
+    }
+
+    const { pointerId, clientX, clientY } = event;
+    const isTouch = event.pointerType === 'touch';
+    gesture = { pointerId, clientX, clientY, isTouch, turning: false };
+    // OrbitControls still advances its start point at speed 0, so the Moon
+    // doesn't jump when the speed comes back.
+    controls.rotateSpeed = isTouch ? 0 : rotateSpeed;
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (gesture?.pointerId !== event.pointerId || gesture.turning) {
+      return;
+    }
+
+    // A vertical swipe stays undecided until the browser cancels it, and may
+    // still turn sideways if the page had nowhere to scroll.
+    if (gesture.isTouch && getGestureDirection(gesture, event) !== 'sideways') {
+      return;
+    }
+
+    gesture.turning = true;
+    controls.rotateSpeed = rotateSpeed;
+    onTurnStart();
+  };
+
+  const onPointerEnd = (event: PointerEvent) => {
+    if (gesture?.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const { turning } = gesture;
+    gesture = null;
+
+    if (turning) {
+      onTurnEnd();
+    }
+  };
+
+  // Capture phase, so the decision is made before OrbitControls handles the
+  // same move.
+  const listeners = [
+    ['pointerdown', onPointerDown],
+    ['pointermove', onPointerMove],
+    ['pointerup', onPointerEnd],
+    ['pointercancel', onPointerEnd],
+  ] as const;
+
+  for (const [type, listener] of listeners) {
+    canvas.addEventListener(type, listener, { capture: true });
+  }
+
+  return () => {
+    for (const [type, listener] of listeners) {
+      canvas.removeEventListener(type, listener, { capture: true });
+    }
   };
 }
 
@@ -301,6 +392,9 @@ export function createMoonScene(
   controls.autoRotate = options?.autoRotate ?? true;
   controls.autoRotateSpeed = 0.3;
   controls.enabled = options?.enableOrbitControls ?? true;
+  const stopSharingTouch = options?.pageScroll
+    ? shareTouchWithPageScroll(canvas, controls, options.pageScroll)
+    : null;
 
   // Tween source/target for smooth camera moves between steps
   const tweenFrom = new THREE.Vector3().copy(camera.position);
@@ -538,6 +632,7 @@ export function createMoonScene(
       disposed = true;
       pause();
       resizeObserver.disconnect();
+      stopSharingTouch?.();
       controls.dispose();
       geometry.dispose();
       material.dispose();

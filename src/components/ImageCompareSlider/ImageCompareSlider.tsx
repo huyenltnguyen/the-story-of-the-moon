@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react';
 
 import { OptimizedImage } from '@/components/OptimizedImage/OptimizedImage';
+import { getGestureDirection } from '@/utils/gestureDirection';
 import { hasBrowserModifier } from '@/utils/keyboardShortcuts';
 
 import styles from './ImageCompareSlider.module.css';
@@ -71,6 +72,12 @@ export function ImageCompareSlider({
   const frameRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<HTMLDivElement | null>(null);
   const activePointerRef = useRef<number | null>(null);
+  // A touch that may yet turn out to be the page scrolling.
+  const pendingTouchRef = useRef<{
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+  } | null>(null);
   const lastReportedValueRef = useRef(value);
 
   useLayoutEffect(() => {
@@ -116,22 +123,53 @@ export function ImageCompareSlider({
     reportValue(clampValue(Math.round(ratio * MAX_VALUE)));
   };
 
+  const focusHandle = () => {
+    handleRef.current?.focus({
+      preventScroll: true,
+      focusVisible: false,
+    } as FocusOptions & { focusVisible?: boolean });
+  };
+
+  const startDrag = (event: PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    activePointerRef.current = event.pointerId;
+    focusHandle();
+    updateFromPointer(event.clientX);
+  };
+
   const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== undefined && event.button !== 0) {
       return;
     }
 
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    activePointerRef.current = event.pointerId;
-    handleRef.current?.focus({
-      preventScroll: true,
-      focusVisible: false,
-    } as FocusOptions & { focusVisible?: boolean });
-    updateFromPointer(event.clientX);
+
+    if (event.pointerType === 'touch') {
+      const { pointerId, clientX, clientY } = event;
+      pendingTouchRef.current = { pointerId, clientX, clientY };
+      return;
+    }
+
+    startDrag(event);
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const pending = pendingTouchRef.current;
+
+    if (pending?.pointerId === event.pointerId) {
+      const direction = getGestureDirection(pending, event);
+
+      if (direction !== null) {
+        pendingTouchRef.current = null;
+      }
+
+      if (direction === 'sideways') {
+        startDrag(event);
+      }
+
+      return;
+    }
+
     if (activePointerRef.current !== event.pointerId) {
       return;
     }
@@ -139,7 +177,21 @@ export function ImageCompareSlider({
     updateFromPointer(event.clientX);
   };
 
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    // Lifting a touch that never moved far enough to have a direction is a tap.
+    if (pendingTouchRef.current?.pointerId === event.pointerId) {
+      focusHandle();
+      updateFromPointer(event.clientX);
+    }
+
+    handlePointerEnd(event);
+  };
+
   const handlePointerEnd = (event: PointerEvent<HTMLDivElement>) => {
+    if (pendingTouchRef.current?.pointerId === event.pointerId) {
+      pendingTouchRef.current = null;
+    }
+
     if (activePointerRef.current !== event.pointerId) {
       return;
     }
@@ -190,7 +242,7 @@ export function ImageCompareSlider({
         className={styles.frame}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
+        onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerEnd}
       >
         <div className={styles.scene}>
