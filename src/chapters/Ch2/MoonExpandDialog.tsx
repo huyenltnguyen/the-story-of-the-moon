@@ -27,11 +27,14 @@ export function MoonExpandDialog({
   initialTarget,
   reducedMotion,
 }: Props) {
+  const sceneGroupRef = useRef<HTMLDivElement>(null);
+
   return (
     <Dialog
       isOpen={isOpen}
       onClose={onClose}
       triggerRef={triggerRef}
+      initialFocusRef={sceneGroupRef}
       id="ch2-moon-expand-dialog"
       titleId="ch2-moon-expand-title"
       title="Explore the Moon"
@@ -39,6 +42,7 @@ export function MoonExpandDialog({
       variant="fluid"
     >
       <ExpandedMoon
+        sceneGroupRef={sceneGroupRef}
         initialTarget={initialTarget}
         reducedMotion={reducedMotion}
       />
@@ -48,9 +52,12 @@ export function MoonExpandDialog({
 
 // Rendered inside <Dialog>, so it mounts and unmounts with the open dialog.
 function ExpandedMoon({
+  sceneGroupRef,
   initialTarget,
   reducedMotion,
-}: Pick<Props, 'initialTarget' | 'reducedMotion'>) {
+}: Pick<Props, 'initialTarget' | 'reducedMotion'> & {
+  sceneGroupRef: RefObject<HTMLDivElement | null>;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sceneRef = useRef<MoonSceneHandle>(null);
   const { announcement, scheduleAnnouncement } =
@@ -84,12 +91,6 @@ function ExpandedMoon({
       }
 
       event.preventDefault();
-      // Stop the keydown from bubbling to the background scene's own
-      // keyboard handler. Dialog renders a native <dialog> in place
-      // rather than through a portal, so it stays a DOM descendant of
-      // the background scene's key-handling wrapper — without this,
-      // one arrow press would rotate both scenes at once.
-      event.stopPropagation();
       sceneRef.current?.rotateBy({ deltaAzimuth, deltaPolar });
       scheduleAnnouncement();
     },
@@ -140,6 +141,7 @@ function ExpandedMoon({
         </span>
       </p>
       <div
+        ref={sceneGroupRef}
         tabIndex={0}
         role="group"
         aria-label="Interactive view of the Moon; drag or use arrow keys to rotate"

@@ -48,7 +48,8 @@
   display: none;
 }
 
-@media (min-width: 768px) {
+/* Keyboard hints appear only from the desktop tier up, as in the top bar. */
+@media (min-width: 900px) {
   .sceneHintMobile {
     display: none;
   }
@@ -56,9 +57,7 @@
   .sceneHintDesktop {
     display: inline;
   }
-}
 
-@media (min-width: 900px) {
   .hint {
     padding-inline: var(--space-md);
     padding-block-end: var(--space-md);

@@ -67,7 +67,6 @@ export function NavStrip({
   const chapterButtonRef = useRef<HTMLButtonElement | null>(null);
   const shortcutsButtonRef = useRef<HTMLButtonElement | null>(null);
   const settingsButtonRef = useRef<HTMLButtonElement | null>(null);
-  const hasOpenedDropdownRef = useRef(false);
 
   const activeChapterIndex = useMemo(
     () => CHAPTERS.findIndex((chapter) => chapter.id === activeChapterId),
@@ -75,17 +74,6 @@ export function NavStrip({
   );
   const currentIndex = activeChapterIndex === -1 ? 0 : activeChapterIndex;
   const currentChapter = CHAPTERS[currentIndex];
-
-  useEffect(() => {
-    if (isDropdownOpen) {
-      hasOpenedDropdownRef.current = true;
-      return;
-    }
-
-    if (hasOpenedDropdownRef.current) {
-      chapterButtonRef.current?.focus();
-    }
-  }, [isDropdownOpen]);
 
   useEffect(() => {
     if (!shortcutsEnabled) {
@@ -146,6 +134,14 @@ export function NavStrip({
     onNavigate(chapterId);
   }
 
+  function toggleDropdown() {
+    if (isDropdownOpen) {
+      // Safari does not focus a button when it is clicked.
+      chapterButtonRef.current?.focus();
+    }
+    setIsDropdownOpen(!isDropdownOpen);
+  }
+
   function handleSelect(chapterId: string) {
     navigateToChapter(chapterId);
     setIsDropdownOpen(false);
@@ -161,7 +157,7 @@ export function NavStrip({
               ref={chapterButtonRef}
               type="button"
               className={`${styles.chapterButton}${isDropdownOpen ? ` ${styles.chapterButtonActive}` : ''}`}
-              onClick={() => setIsDropdownOpen((value) => !value)}
+              onClick={toggleDropdown}
               aria-expanded={isDropdownOpen}
               aria-controls="chapter-dropdown"
               aria-label={`open chapter list, current chapter ${currentChapter.index}: ${currentChapter.title}`}

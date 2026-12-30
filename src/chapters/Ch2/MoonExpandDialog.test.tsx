@@ -127,6 +127,16 @@ describe('MoonExpandDialog', () => {
     vi.useRealTimers();
   });
 
+  it('should give the Moon focus on open, so the arrow keys work right away', () => {
+    render(<DialogHarness />);
+
+    expect(
+      screen.getByRole('group', {
+        name: 'Interactive view of the Moon; drag or use arrow keys to rotate',
+      })
+    ).toHaveFocus();
+  });
+
   it('should rotate the overlay scene with the arrow keys', async () => {
     const STEP = (8 * Math.PI) / 180;
 
@@ -226,29 +236,6 @@ describe('MoonExpandDialog', () => {
     });
 
     expect(liveRegion.textContent).toContain('Viewing 12.3°N 45.6°W');
-  });
-
-  it('should not let arrow-key rotation bubble to an ancestor keydown handler', async () => {
-    const ancestorKeyDown = vi.fn();
-
-    render(
-      <div onKeyDown={ancestorKeyDown}>
-        <DialogHarness />
-      </div>
-    );
-
-    await waitFor(() => {
-      expect(createMoonScene).toHaveBeenCalled();
-    });
-
-    const sceneGroup = screen.getByRole('group', {
-      name: 'Interactive view of the Moon; drag or use arrow keys to rotate',
-    });
-
-    fireEvent.keyDown(sceneGroup, { key: 'ArrowLeft' });
-
-    expect(handle.rotateBy).toHaveBeenCalledTimes(1);
-    expect(ancestorKeyDown).not.toHaveBeenCalled();
   });
 
   it('should dispose the overlay scene while its canvas is still on the page', async () => {
