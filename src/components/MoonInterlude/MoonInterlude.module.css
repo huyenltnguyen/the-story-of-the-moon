@@ -25,6 +25,10 @@
   animation-delay: var(--moon-star-delay);
 }
 
+.container[data-paused] .star {
+  animation-play-state: paused;
+}
+
 .starTablet,
 .starDesktop {
   display: none;

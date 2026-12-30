@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
+import { useViewportActivity } from '@/hooks/useViewportActivity';
+
 import styles from './GiantImpactDiagram.module.css';
 
 type Star = {
@@ -160,7 +162,8 @@ function Stars({ stars }: { stars: readonly Star[] }) {
             {
               '--star-rest': restOpacity(star),
               animationDuration: star.duration,
-              animationDelay: star.delay,
+              // One cycle early, so no star waits at rest before it twinkles.
+              animationDelay: `calc(${star.delay} - ${star.duration})`,
             } as CSSProperties
           }
         />
@@ -545,9 +548,15 @@ function CoalesceStage() {
 }
 
 export default function GiantImpactDiagram() {
+  const { targetRef, isVisible } = useViewportActivity<HTMLElement>({
+    rootMargin: '320px 0px',
+  });
+
   return (
     <figure
+      ref={targetRef}
       className={styles.figure}
+      data-paused={!isVisible || undefined}
       aria-label="The giant-impact hypothesis in four stages."
     >
       <ol className={styles.grid}>

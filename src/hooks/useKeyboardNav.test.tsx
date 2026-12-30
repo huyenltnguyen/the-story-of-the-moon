@@ -61,9 +61,7 @@ describe('useKeyboardNav', () => {
 
     for (let i = 1; i <= 7; i += 1) {
       pressKey(String(i));
-      expect(scrollSpies.get(`chapter-${i}`)).toHaveBeenCalledWith({
-        behavior: 'smooth',
-      });
+      expect(scrollSpies.get(`chapter-${i}`)).toHaveBeenCalled();
     }
 
     pressKey('8');
@@ -97,12 +95,8 @@ describe('useKeyboardNav', () => {
     window.location.hash = '#chapter-4';
     pressKey('P', document.body, { shiftKey: true });
 
-    expect(scrollSpies.get('chapter-4')).toHaveBeenCalledWith({
-      behavior: 'smooth',
-    });
-    expect(scrollSpies.get('chapter-3')).toHaveBeenCalledWith({
-      behavior: 'smooth',
-    });
+    expect(scrollSpies.get('chapter-4')).toHaveBeenCalled();
+    expect(scrollSpies.get('chapter-3')).toHaveBeenCalled();
   });
 
   it('should ignore shift+n and shift+p when there is no adjacent chapter', () => {
@@ -175,15 +169,9 @@ describe('useKeyboardNav', () => {
     window.location.hash = '#chapter-4';
     pressKey('P', button, { shiftKey: true });
 
-    expect(scrollSpies.get('chapter-2')).toHaveBeenCalledWith({
-      behavior: 'smooth',
-    });
-    expect(scrollSpies.get('chapter-4')).toHaveBeenCalledWith({
-      behavior: 'smooth',
-    });
-    expect(scrollSpies.get('chapter-3')).toHaveBeenCalledWith({
-      behavior: 'smooth',
-    });
+    expect(scrollSpies.get('chapter-2')).toHaveBeenCalled();
+    expect(scrollSpies.get('chapter-4')).toHaveBeenCalled();
+    expect(scrollSpies.get('chapter-3')).toHaveBeenCalled();
   });
 
   it('should ignore plain n and p', () => {

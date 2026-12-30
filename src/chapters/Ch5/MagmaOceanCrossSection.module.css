@@ -86,6 +86,8 @@
  * dense grains settle toward the mantle. The wedge itself is static; only these
  * grains move, to show the sorting in action. */
 
+/* The delays start each grain one cycle early, so none waits in full view
+ * before it drifts. */
 .driftUp,
 .driftDown {
   transform-box: fill-box;
@@ -94,13 +96,19 @@
 .driftUp {
   fill: #dfe3e7;
   animation: drift-up 2.6s ease-in-out infinite;
-  animation-delay: calc(var(--i) * 0.5s);
+  animation-delay: calc(var(--i) * 0.5s - 2.6s);
 }
 
 .driftDown {
   fill: #34343f;
   animation: drift-down 2.6s ease-in-out infinite;
-  animation-delay: calc(var(--i) * 0.5s);
+  animation-delay: calc(var(--i) * 0.5s - 2.6s);
+}
+
+/* Set on the figure while it is off-screen. */
+[data-paused] .driftUp,
+[data-paused] .driftDown {
+  animation-play-state: paused;
 }
 
 @keyframes drift-up {
