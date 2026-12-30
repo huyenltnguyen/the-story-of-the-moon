@@ -1,5 +1,6 @@
 import { useId } from 'react';
 
+import { useViewportActivity } from '@/hooks/useViewportActivity';
 import type { MagmaOceanStep } from '@/types/content';
 
 import { MagmaOceanCrossSection } from './MagmaOceanCrossSection';
@@ -11,10 +12,15 @@ type MagmaOceanStagesProps = {
 
 export function MagmaOceanStages({ steps }: MagmaOceanStagesProps) {
   const baseId = useId();
+  const { targetRef, isVisible } = useViewportActivity<HTMLElement>({
+    rootMargin: '320px 0px',
+  });
 
   return (
     <figure
+      ref={targetRef}
       className={styles.figure}
+      data-paused={!isVisible || undefined}
       aria-label="How the lunar magma ocean cooled, in four stages."
     >
       <ol className={styles.grid}>

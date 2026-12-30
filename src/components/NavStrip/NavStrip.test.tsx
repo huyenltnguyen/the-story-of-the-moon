@@ -172,9 +172,7 @@ describe('NavStrip', () => {
     );
 
     expect(onNavigate).toHaveBeenCalledWith('chapter-3');
-    expect(scrollSpies.get('chapter-3')).toHaveBeenCalledWith({
-      behavior: 'smooth',
-    });
+    expect(scrollSpies.get('chapter-3')).toHaveBeenCalled();
     expect(document.getElementById('chapter-3')).toHaveFocus();
     expect(
       screen.queryByRole('button', { name: '3. A partner that steadies Earth' })

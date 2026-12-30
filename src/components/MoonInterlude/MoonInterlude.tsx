@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useViewportActivity } from '@/hooks/useViewportActivity';
 import styles from './MoonInterlude.module.css';
 
 const MOON_FILL = '#f1e8db';
@@ -153,10 +154,15 @@ type StarStyle = CSSProperties & {
 
 export function MoonInterlude() {
   const reducedMotion = useReducedMotion();
+  const { targetRef, isVisible } = useViewportActivity<HTMLElement>({
+    rootMargin: '320px 0px',
+  });
 
   return (
     <figure
+      ref={targetRef}
       className={styles.container}
+      data-paused={!isVisible || undefined}
       role="img"
       aria-label={
         reducedMotion

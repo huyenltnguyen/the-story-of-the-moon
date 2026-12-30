@@ -102,6 +102,10 @@
   animation-iteration-count: infinite;
 }
 
+.figure[data-paused] .star {
+  animation-play-state: paused;
+}
+
 @keyframes twinkle {
   0%,
   100% {

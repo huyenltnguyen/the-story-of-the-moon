@@ -13,7 +13,7 @@ export function getJumpTarget() {
 
 /** Aims a running jump at the chapter again after the page layout changed. */
 export function redirectChapterJump() {
-  jumpTarget?.scrollIntoView({ behavior: 'smooth' });
+  jumpTarget?.scrollIntoView();
 }
 
 export function endChapterJump() {
@@ -40,5 +40,6 @@ export function startChapterJump(section: HTMLElement) {
   // Move focus so screen readers announce the chapter (the section is
   // labelled by its heading); scrolling alone is silent to assistive tech.
   section.focus({ preventScroll: true });
-  section.scrollIntoView({ behavior: 'smooth' });
+  // The page's CSS decides whether this glides or lands at once.
+  section.scrollIntoView();
 }
