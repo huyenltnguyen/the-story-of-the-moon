@@ -129,7 +129,7 @@ export function MagmaOceanCrossSection({
           the first frame; the row shares one orientation, so it need not repeat. */}
       {step === 0 && (
         <g aria-hidden="true">
-          <text className={styles.axisLabel} x="36" y="40" textAnchor="middle">
+          <text className={styles.axisLabel} x="36" y="34" textAnchor="middle">
             surface
           </text>
           <line className={styles.axisLine} x1="36" y1="50" x2="36" y2="314" />
