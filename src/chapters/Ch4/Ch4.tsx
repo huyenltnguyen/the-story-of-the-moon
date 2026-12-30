@@ -113,8 +113,11 @@ function MissionPanel({
       aria-labelledby={`mission-${mission.key}`}
     >
       <header className={styles.panelHeader}>
-        <span className={styles.panelLabel}>
-          {mission.label} · {formatMissionDateRange(mission)}
+        <span>
+          {mission.label} ·{' '}
+          <span className={styles.panelDates}>
+            {formatMissionDateRange(mission)}
+          </span>
         </span>
       </header>
       <div className={styles.panelBody}>

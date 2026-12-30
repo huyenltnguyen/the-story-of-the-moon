@@ -75,6 +75,20 @@
   text-anchor: middle;
 }
 
+/* The drawings are narrowest when the four-column row starts, so the labels
+   need more viewBox units there to stay readable on screen. */
+@media (min-width: 768px) {
+  .label {
+    font-size: 1.3125rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .label {
+    font-size: 1.125rem;
+  }
+}
+
 /* Sits inside the same dark panel as the SVGs, so it stays pinned to a
    fixed light color instead of --color-text. */
 .stageTitle {

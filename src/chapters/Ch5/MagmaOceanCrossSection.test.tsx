@@ -96,7 +96,7 @@ describe('MagmaOceanCrossSection', () => {
     expect(screen.getByText('mantle').closest('g')).toHaveAttribute(
       'data-visible'
     );
-    expect(screen.getByText('hot interior').closest('g')).toHaveAttribute(
+    expect(screen.getByText('interior').closest('g')).toHaveAttribute(
       'data-visible'
     );
 

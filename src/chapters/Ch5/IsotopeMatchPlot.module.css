@@ -1,10 +1,10 @@
 /* Scene A — oxygen-isotope "chemical match" three-isotope plot (static). */
 
 .figure {
-  /* Only the SVG tick numbers scale with the chart, so hold them larger on
-     mobile (where the chart is scaled down) and drop to the design size once it
-     renders near full scale. Axis titles and units are HTML, not SVG. */
-  --chart-tick: 18px;
+  /* Only the SVG tick numbers scale with the chart, so they start largest on
+     phones, where the chart is smallest, and step down to the design size as it
+     nears full scale. Axis titles and units are HTML, not SVG. */
+  --chart-tick: 27px;
 
   /* Beads and body lines read too thin at small sizes once the SVG scales
      down, so both grow on mobile/small-tablet and settle to their design
@@ -40,9 +40,15 @@
   --isotope-moon-rim: #6a6a70;
 }
 
+@media (min-width: 600px) {
+  .figure {
+    --chart-tick: 18px;
+  }
+}
+
 @media (min-width: 768px) {
   .figure {
-    --chart-tick: 12px;
+    --chart-tick: 14px;
     --bead-scale: 1;
     --body-line-width: 1.5;
     --body-line-width-active: 2.75;
@@ -52,6 +58,12 @@
   .panel {
     padding-inline: var(--space-lg);
     padding-block: var(--space-lg);
+  }
+}
+
+@media (min-width: 900px) {
+  .figure {
+    --chart-tick: 12px;
   }
 }
 
