@@ -42,27 +42,45 @@ export function Dropdown({
       panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
     }
 
+    function isOutside({ target }: Event) {
+      return (
+        target instanceof Node &&
+        !panelRef.current?.contains(target) &&
+        !triggerRef.current?.contains(target)
+      );
+    }
+
+    function dismiss() {
+      triggerRef.current?.focus();
+      onCloseRef.current();
+    }
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        onCloseRef.current();
+        dismiss();
       }
     }
 
     function handlePointerDown(event: PointerEvent) {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
+      if (isOutside(event)) {
+        dismiss();
+      }
+    }
 
-      if (panelRef.current?.contains(target)) return;
-      if (triggerRef.current?.contains(target)) return;
-
-      onCloseRef.current();
+    // Focus that moved on, by Tab or by a choice in the panel, stays where it went.
+    function handleFocusIn(event: FocusEvent) {
+      if (isOutside(event)) {
+        onCloseRef.current();
+      }
     }
 
     window.addEventListener('keydown', handleKeyDown);
     document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('focusin', handleFocusIn);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('focusin', handleFocusIn);
     };
   }, [isOpen, triggerRef, initialFocusRef]);
 

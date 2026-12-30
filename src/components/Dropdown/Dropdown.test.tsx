@@ -34,6 +34,7 @@ function DropdownHarness({
         </button>
         <button type="button">Other chapter</button>
       </Dropdown>
+      <button type="button">Story control</button>
     </>
   );
 }
@@ -82,6 +83,38 @@ describe('Dropdown', () => {
     await user.keyboard('{Escape}');
 
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: 'Open chapter list' })
+    ).toHaveFocus();
+  });
+
+  it('should close and leave focus where it went when Tab passes the last item', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(<DropdownHarness onClose={onClose} />);
+
+    await user.tab();
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.tab();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Story control' })).toHaveFocus();
+  });
+
+  it('should stay open while focus moves to its own button', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(<DropdownHarness onClose={onClose} />);
+
+    await user.tab({ shift: true });
+
+    expect(
+      screen.getByRole('button', { name: 'Open chapter list' })
+    ).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('should close on outside pointerdown but not on panel children or the trigger', async () => {

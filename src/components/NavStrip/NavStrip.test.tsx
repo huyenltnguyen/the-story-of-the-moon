@@ -26,6 +26,7 @@ function setupChapterTargets() {
     const id = `chapter-${i}`;
     const section = document.createElement('section');
     section.id = id;
+    section.tabIndex = -1;
     const scrollSpy = vi.fn();
     section.scrollIntoView = scrollSpy;
     scrollSpies.set(id, scrollSpy);
@@ -174,6 +175,10 @@ describe('NavStrip', () => {
     expect(scrollSpies.get('chapter-3')).toHaveBeenCalledWith({
       behavior: 'smooth',
     });
+    expect(document.getElementById('chapter-3')).toHaveFocus();
+    expect(
+      screen.queryByRole('button', { name: '3. A partner that steadies Earth' })
+    ).not.toBeInTheDocument();
   });
 
   it('should close the chapter dropdown when clicking elsewhere in the header', async () => {

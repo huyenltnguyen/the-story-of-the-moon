@@ -20,7 +20,7 @@ function CloseIcon() {
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  /** Element to return focus to after the dialog closes. */
+  /** The button that opens the dialog. Gets focus back when nothing else had it. */
   triggerRef: RefObject<HTMLElement | null>;
   /** id for the <dialog> element, matched by the trigger's aria-controls. */
   id: string;
@@ -85,7 +85,6 @@ export function Dialog({
         </h2>
         <IconButton
           ref={closeButtonRef}
-          autoFocus
           aria-label={closeLabel}
           onClick={onClose}
         >

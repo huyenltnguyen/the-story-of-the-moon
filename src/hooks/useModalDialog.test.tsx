@@ -24,9 +24,12 @@ function Harness({ isOpen, onClose, focusable = true }: HarnessProps) {
 
   return (
     <>
-      <button ref={triggerRef} type="button">
-        trigger
-      </button>
+      <div role="group" aria-label="trigger area" tabIndex={-1}>
+        <button ref={triggerRef} type="button">
+          trigger
+        </button>
+      </div>
+      <button type="button">story control</button>
       {isOpen ? (
         <dialog ref={dialogRef} aria-label="hook dialog" {...dialogProps}>
           {focusable ? (
@@ -113,6 +116,29 @@ describe('useModalDialog', () => {
     expect(
       screen.queryByRole('dialog', { name: 'hook dialog' })
     ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'trigger' })).toHaveFocus();
+  });
+
+  it('should return focus to the element that had it before the dialog opened', () => {
+    const { rerender } = render(<Harness isOpen={false} onClose={vi.fn()} />);
+    const storyControl = screen.getByRole('button', { name: 'story control' });
+    storyControl.focus();
+
+    rerender(<Harness isOpen onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'close' })).toHaveFocus();
+
+    rerender(<Harness isOpen={false} onClose={vi.fn()} />);
+
+    expect(storyControl).toHaveFocus();
+  });
+
+  it('should return focus to the trigger when only a container of it had focus', () => {
+    const { rerender } = render(<Harness isOpen={false} onClose={vi.fn()} />);
+    screen.getByRole('group', { name: 'trigger area' }).focus();
+
+    rerender(<Harness isOpen onClose={vi.fn()} />);
+    rerender(<Harness isOpen={false} onClose={vi.fn()} />);
+
     expect(screen.getByRole('button', { name: 'trigger' })).toHaveFocus();
   });
 
