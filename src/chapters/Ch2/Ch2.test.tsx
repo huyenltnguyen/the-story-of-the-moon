@@ -924,6 +924,10 @@ describe('Ch2', () => {
     });
 
     fireEvent.keyDown(dialogSceneGroup, { key: 'ArrowLeft' });
+    fireEvent.keyDown(
+      screen.getByRole('button', { name: 'Close expanded view' }),
+      { key: 'ArrowLeft' }
+    );
 
     expect(sceneHandle.rotateBy).toHaveBeenCalledTimes(1);
   });

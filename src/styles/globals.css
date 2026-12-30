@@ -15,6 +15,9 @@ html {
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* Keeps the scrollbar's space while a dialog locks scrolling, so neither the
+   * page nor the fixed header moves. */
+  scrollbar-gutter: stable;
   /*
    * Contain any stray horizontal overflow (subpixel rounding from
    * backdrop-filter + borders, absolute-positioned decorations in
@@ -24,6 +27,12 @@ html {
    * Supported in all evergreen browsers since 2021-2022.
    */
   overflow-x: clip;
+}
+
+/* A dialog's backdrop does not cover the space kept for the scrollbar, which
+ * shows this color instead. The mix matches --color-modal-backdrop over the page. */
+html:has(dialog:modal) {
+  background-color: color-mix(in srgb, var(--gray-90) 85%, var(--color-bg));
 }
 
 body {

@@ -22,6 +22,8 @@ type Props = {
   onClose: () => void;
   /** The button that opens the dialog. Gets focus back when nothing else had it. */
   triggerRef: RefObject<HTMLElement | null>;
+  /** Element inside the dialog that gets focus on open. Defaults to the close button. */
+  initialFocusRef?: RefObject<HTMLElement | null>;
   /** id for the <dialog> element, matched by the trigger's aria-controls. */
   id: string;
   /** id for the title heading, wired to the dialog's aria-labelledby. */
@@ -47,6 +49,7 @@ export function Dialog({
   isOpen,
   onClose,
   triggerRef,
+  initialFocusRef,
   id,
   titleId,
   title,
@@ -58,6 +61,7 @@ export function Dialog({
     isOpen,
     onClose,
     triggerRef,
+    initialFocusRef,
   });
 
   if (!isOpen) return null;

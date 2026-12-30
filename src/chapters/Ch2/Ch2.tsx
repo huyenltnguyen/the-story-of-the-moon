@@ -418,61 +418,68 @@ function Ch2Visual({
   }
 
   return (
-    <div
-      ref={targetRef}
-      className={styles.visualSlot}
-      tabIndex={0}
-      role="group"
-      aria-label="Interactive view of the Moon; use arrow keys to rotate, and after you stop the view re-centers on the active feature."
-      onKeyDown={onKeyDown}
-    >
-      <p className={styles.hint} aria-hidden="true">
-        <span className={styles.sceneHintMobile}>Drag to rotate</span>
-        <span className={styles.sceneHintDesktop}>
-          Drag, or use <Kbd tone="muted">←</Kbd> <Kbd tone="muted">→</Kbd>{' '}
-          <Kbd tone="muted">↑</Kbd> <Kbd tone="muted">↓</Kbd> to rotate
-        </span>
-      </p>
-      <div className={styles.sceneStage}>
-        <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
-        <button
-          ref={expandButtonRef}
-          type="button"
-          className={styles.expandButton}
-          aria-haspopup="dialog"
-          aria-controls="ch2-moon-expand-dialog"
-          aria-label="Expand the Moon to full screen"
-          onClick={handleExpand}
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 640 640"
+    <>
+      <div
+        ref={targetRef}
+        className={styles.visualSlot}
+        tabIndex={0}
+        role="group"
+        aria-label="Interactive view of the Moon; use arrow keys to rotate, and after you stop the view re-centers on the active feature."
+        onKeyDown={onKeyDown}
+      >
+        <p className={styles.hint} aria-hidden="true">
+          <span className={styles.sceneHintMobile}>Drag to rotate</span>
+          <span className={styles.sceneHintDesktop}>
+            Drag, or use <Kbd tone="muted">←</Kbd> <Kbd tone="muted">→</Kbd>{' '}
+            <Kbd tone="muted">↑</Kbd> <Kbd tone="muted">↓</Kbd> to rotate
+          </span>
+        </p>
+        <div className={styles.sceneStage}>
+          <canvas
+            ref={canvasRef}
+            className={styles.canvas}
             aria-hidden="true"
-            focusable="false"
+          />
+          <button
+            ref={expandButtonRef}
+            type="button"
+            className={styles.expandButton}
+            aria-haspopup="dialog"
+            aria-controls="ch2-moon-expand-dialog"
+            aria-label="Expand the Moon to full screen"
+            onClick={handleExpand}
           >
-            {/* !Font Awesome Free v7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc. */}
-            <path d="M128 96C110.3 96 96 110.3 96 128L96 224C96 241.7 110.3 256 128 256C145.7 256 160 241.7 160 224L160 160L224 160C241.7 160 256 145.7 256 128C256 110.3 241.7 96 224 96L128 96zM160 416C160 398.3 145.7 384 128 384C110.3 384 96 398.3 96 416L96 512C96 529.7 110.3 544 128 544L224 544C241.7 544 256 529.7 256 512C256 494.3 241.7 480 224 480L160 480L160 416zM416 96C398.3 96 384 110.3 384 128C384 145.7 398.3 160 416 160L480 160L480 224C480 241.7 494.3 256 512 256C529.7 256 544 241.7 544 224L544 128C544 110.3 529.7 96 512 96L416 96zM544 416C544 398.3 529.7 384 512 384C494.3 384 480 398.3 480 416L480 480L416 480C398.3 480 384 494.3 384 512C384 529.7 398.3 544 416 544L512 544C529.7 544 544 529.7 544 512L544 416z" />
-          </svg>
-        </button>
-        <div
-          ref={annotationRef}
-          className={styles.annotation}
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <div ref={labelRef} className={styles.label}>
-            {labelText ? (
-              <>
-                {labelText.name}
-                <span className="sr-only">{`, ${labelText.coords}`}</span>
-              </>
-            ) : null}
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 640 640"
+              aria-hidden="true"
+              focusable="false"
+            >
+              {/* !Font Awesome Free v7.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc. */}
+              <path d="M128 96C110.3 96 96 110.3 96 128L96 224C96 241.7 110.3 256 128 256C145.7 256 160 241.7 160 224L160 160L224 160C241.7 160 256 145.7 256 128C256 110.3 241.7 96 224 96L128 96zM160 416C160 398.3 145.7 384 128 384C110.3 384 96 398.3 96 416L96 512C96 529.7 110.3 544 128 544L224 544C241.7 544 256 529.7 256 512C256 494.3 241.7 480 224 480L160 480L160 416zM416 96C398.3 96 384 110.3 384 128C384 145.7 398.3 160 416 160L480 160L480 224C480 241.7 494.3 256 512 256C529.7 256 544 241.7 544 224L544 128C544 110.3 529.7 96 512 96L416 96zM544 416C544 398.3 529.7 384 512 384C494.3 384 480 398.3 480 416L480 480L416 480C398.3 480 384 494.3 384 512C384 529.7 398.3 544 416 544L512 544C529.7 544 544 529.7 544 512L544 416z" />
+            </svg>
+          </button>
+          <div
+            ref={annotationRef}
+            className={styles.annotation}
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <div ref={labelRef} className={styles.label}>
+              {labelText ? (
+                <>
+                  {labelText.name}
+                  <span className="sr-only">{`, ${labelText.coords}`}</span>
+                </>
+              ) : null}
+            </div>
           </div>
         </div>
+        <p className="sr-only" aria-live="polite" aria-atomic="true">
+          {rotationAnnouncement}
+        </p>
       </div>
-      <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {rotationAnnouncement}
-      </p>
+      {/* Beside the key-handling wrapper, so the dialog's keys never reach it. */}
       <MoonExpandDialog
         isOpen={expanded}
         onClose={handleCollapse}
@@ -480,7 +487,7 @@ function Ch2Visual({
         initialTarget={initialTarget}
         reducedMotion={reducedMotion}
       />
-    </div>
+    </>
   );
 }
 

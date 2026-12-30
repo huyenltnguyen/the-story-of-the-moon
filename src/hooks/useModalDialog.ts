@@ -26,15 +26,23 @@ type Options = {
   onClose: () => void;
   /** The button that opens the dialog. Gets focus back when nothing else had it. */
   triggerRef: RefObject<HTMLElement | null>;
+  /** Element inside the dialog that gets focus on open. Defaults to the close button. */
+  initialFocusRef?: RefObject<HTMLElement | null>;
 };
 
 /**
  * Drives a native <dialog> as a modal: shows/closes it in step with `isOpen`,
- * focuses the close button on open, returns focus on close to the element that
- * had it, traps Tab focus, and closes on backdrop click. Spread `dialogProps`
- * onto the <dialog> and wire `dialogRef`/`closeButtonRef` to the element and its close button.
+ * focuses `initialFocusRef` or the close button on open, returns focus on close
+ * to the element that had it, traps Tab focus, and closes on backdrop click.
+ * Spread `dialogProps` onto the <dialog> and wire `dialogRef`/`closeButtonRef`
+ * to the element and its close button.
  */
-export function useModalDialog({ isOpen, onClose, triggerRef }: Options) {
+export function useModalDialog({
+  isOpen,
+  onClose,
+  triggerRef,
+  initialFocusRef,
+}: Options) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const openerRef = useRef<Element | null>(null);
@@ -56,14 +64,9 @@ export function useModalDialog({ isOpen, onClose, triggerRef }: Options) {
     const root = document.documentElement;
     // html is the viewport scroll container in this app because globals.css sets
     // overflow-x: clip on html. Locking body would not prevent viewport scroll here.
+    // Its scrollbar-gutter keeps the scrollbar's space, so nothing shifts.
     const previousOverflowY = root.style.overflowY;
-    const previousPaddingInlineEnd = root.style.paddingInlineEnd;
-    const scrollbarWidth = window.innerWidth - root.clientWidth;
-
     root.style.overflowY = 'hidden';
-    if (scrollbarWidth > 0) {
-      root.style.paddingInlineEnd = `${scrollbarWidth}px`;
-    }
 
     dialog.addEventListener('cancel', handleCancel);
 
@@ -71,7 +74,7 @@ export function useModalDialog({ isOpen, onClose, triggerRef }: Options) {
       dialog.showModal();
     }
 
-    closeButtonRef.current?.focus();
+    (initialFocusRef ?? closeButtonRef).current?.focus();
 
     return () => {
       dialog.removeEventListener('cancel', handleCancel);
@@ -81,9 +84,8 @@ export function useModalDialog({ isOpen, onClose, triggerRef }: Options) {
       }
 
       root.style.overflowY = previousOverflowY;
-      root.style.paddingInlineEnd = previousPaddingInlineEnd;
     };
-  }, [isOpen]);
+  }, [isOpen, initialFocusRef]);
 
   useEffect(() => {
     const opener = openerRef.current;

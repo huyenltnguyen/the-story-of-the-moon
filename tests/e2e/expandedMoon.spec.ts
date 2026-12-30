@@ -25,9 +25,26 @@ async function openExpandedMoon(page: Page) {
   const closeButton = dialog.getByRole('button', {
     name: 'Close expanded view',
   });
-  await expect(closeButton).toBeFocused();
+  await expect(
+    dialog.getByRole('group', { name: /^Interactive view of the Moon/ })
+  ).toBeFocused();
   return { expandButton, dialog, closeButton };
 }
+
+test('should turn the expanded Moon with the arrow keys right after it opens', async ({
+  page,
+}) => {
+  const { dialog } = await openExpandedMoon(page);
+  // Set once the expanded scene has loaded.
+  await expect(dialog.locator('canvas')).toHaveAttribute(
+    'style',
+    /touch-action/
+  );
+
+  await page.keyboard.press('ArrowRight');
+
+  await expect(dialog.locator('[aria-live="polite"]')).toContainText('Viewing');
+});
 
 test('should return focus to the expand button when Escape closes the expanded Moon', async ({
   page,
