@@ -45,7 +45,7 @@ Visual tests live in `tests/visual/` and capture the home page plus all seven ch
 
 Baselines are committed PNGs generated in the pinned Playwright Linux container, so they only match on Linux. Running `pnpm test:visual` on macOS or Windows intentionally fails, since locally generated screenshots would never match the committed baselines.
 
-To regenerate baselines, dispatch the **Visual Update** GitHub Actions workflow on the branch that holds the change; it commits refreshed PNGs back to that branch. Run it once you have intentionally changed layout and Visual Tests is failing on diffs you have reviewed.
+To regenerate baselines, dispatch the **Visual Update** GitHub Actions workflow on the branch that holds the change; it commits refreshed PNGs back to that branch. Run it after you have reviewed an intentional layout change. The Visual Tests workflow is turned off on GitHub, so pull requests are not compared with the baselines.
 
 ## End-to-end behavior testing
 
@@ -54,7 +54,7 @@ To regenerate baselines, dispatch the **Visual Update** GitHub Actions workflow 
 pnpm test:e2e
 ```
 
-These tests live in `tests/e2e/` and assert DOM behavior (roles, visibility) rather than pixels, so there are no baselines and they run on any host. Use them for behavior the jsdom-based unit tests can't observe, such as responsive show/hide driven by CSS media queries. CI runs them on every push and pull request.
+These tests live in `tests/e2e/` and assert DOM behavior (roles, visibility) rather than pixels, so there are no baselines and they run on any host. Use them for behavior the jsdom-based unit tests can't observe, such as responsive show/hide driven by CSS media queries. The E2E Tests workflow is turned off on GitHub, so run them locally before opening a pull request.
 
 ## Images
 
