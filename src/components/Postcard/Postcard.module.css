@@ -59,7 +59,6 @@
 .captionCredit {
   flex: 0 1 auto;
   min-width: 0;
-  color: var(--color-text-muted);
   white-space: normal;
   overflow-wrap: anywhere;
 }

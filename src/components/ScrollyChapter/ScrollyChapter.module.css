@@ -161,14 +161,10 @@
   color: var(--color-accent);
   letter-spacing: 0.04em;
   margin-bottom: var(--space-md);
-  opacity: 0.45;
-  transition:
-    opacity var(--transition-base),
-    color var(--transition-base);
+  transition: color var(--transition-base);
 }
 
 .stepActive .marker {
-  opacity: 1;
   color: var(--color-accent-warm);
 }
 
