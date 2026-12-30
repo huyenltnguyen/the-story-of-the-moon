@@ -328,14 +328,14 @@
   transform: translate(20px, -50%);
   padding: 2px 8px;
   font-family: var(--font-mono);
-  font-size: var(--text-base);
+  /* Shrinks on phones, so the longest word fits on one line beside the point. */
+  font-size: clamp(0.8125rem, 4vw, var(--text-body));
   color: var(--color-text);
   letter-spacing: 0.04em;
-  /* Mobile: allow long feature names to wrap inside a capped box so
-     they don't get clipped by the visualInner's overflow:hidden. */
-  max-width: 10rem;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  /* The feature sits at the center of the view, so a name has half the width
+     minus the 20px shift above, and a little space before the edge. Longer
+     names wrap. */
+  max-width: calc(50% - 20px - var(--space-xs));
   background: var(--color-bg-raised);
   border-radius: var(--radius);
   /* The label sits on the Moon photo, not the page background, and that
@@ -344,14 +344,6 @@
    * in light theme and disappears against bright terrain, so pin the
    * edge to a raw dark-palette token for definition in both themes. */
   border: 1px solid var(--gray-75);
-}
-
-@media (min-width: 768px) {
-  .label {
-    max-width: none;
-    white-space: nowrap;
-    overflow-wrap: normal;
-  }
 }
 
 .label::before {

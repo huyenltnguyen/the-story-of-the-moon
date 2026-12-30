@@ -258,10 +258,10 @@ function ApproachStage() {
         markFill="#2682a4"
         markOpacity={0.38}
       />
-      <text className={styles.label} x={110} y={35}>
+      <text className={styles.label} x={114} y={33}>
         Theia
       </text>
-      <text className={styles.label} x={242} y={182}>
+      <text className={styles.label} x={248} y={184}>
         Earth
       </text>
       <path

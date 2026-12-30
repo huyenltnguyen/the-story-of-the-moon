@@ -46,6 +46,13 @@
   stroke-width: 1.5;
 }
 
+/* The pale crust is nearly the color of the light page, so its outline has to
+ * show where it ends. */
+:global([data-theme='light']) .wedgeEdge {
+  stroke: var(--gray-75);
+  stroke-width: 2;
+}
+
 /* Solid mantle: builds up from the base as the cooling front rises. */
 
 .mantle {
@@ -80,6 +87,22 @@
 
 .regionLabel:not([data-visible]) {
   opacity: 0;
+}
+
+/* The drawings are narrowest when the four-column row starts, so the labels
+ * need more viewBox units there to stay readable on screen. */
+@media (min-width: 768px) {
+  .axisLabel,
+  .regionLabelText {
+    font-size: 1.375rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .axisLabel,
+  .regionLabelText {
+    font-size: 1.1875rem;
+  }
 }
 
 /* Float / sink grains at the cooling step. Light grains rise toward the crust,

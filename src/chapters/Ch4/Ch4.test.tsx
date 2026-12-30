@@ -687,10 +687,9 @@ describe('Ch4', () => {
       within(section).queryByRole('list', { name: 'Timeline progress' })
     ).not.toBeInTheDocument();
     expect(within(section).queryAllByRole('button')).toHaveLength(0);
-    expect(within(section).getAllByRole('article').length).toBeGreaterThan(0);
-    expect(
-      within(section).getByText(/^Apollo 8 · Dec 21–27, 1968$/i)
-    ).toBeInTheDocument();
+    expect(within(section).getAllByRole('article')[0]).toHaveTextContent(
+      /^Apollo 8 · Dec 21–27, 1968/i
+    );
   });
 
   it('should apply the instant-cut deck class under reduced motion', async () => {

@@ -67,11 +67,12 @@ const WEDGE_RIGHT = 230;
 // Static labels for the three regions, shown only at the cooling step where all
 // three are visible at once. Positioned for that step's geometry (a thin crust,
 // a tall molten band, a shallow mantle). Top to bottom: crust, the trapped
-// molten band, then the mantle built up from the base.
+// molten band, then the mantle built up from the base. Each label is centered on
+// its `y`, with one entry per line of text.
 const LABELS = [
-  { id: 'crust', text: 'crust', y: 51 },
-  { id: 'hot', text: 'hot interior', y: 165 },
-  { id: 'mantle', text: 'mantle', y: 285 },
+  { id: 'crust', lines: ['crust'], y: 51 },
+  { id: 'hot', lines: ['hot', 'interior'], y: 165 },
+  { id: 'mantle', lines: ['mantle'], y: 285 },
 ];
 
 const STAGE_DESCRIPTIONS = [
@@ -128,7 +129,7 @@ export function MagmaOceanCrossSection({
           the first frame; the row shares one orientation, so it need not repeat. */}
       {step === 0 && (
         <g aria-hidden="true">
-          <text className={styles.axisLabel} x="36" y="40" textAnchor="middle">
+          <text className={styles.axisLabel} x="36" y="34" textAnchor="middle">
             surface
           </text>
           <line className={styles.axisLine} x1="36" y1="50" x2="36" y2="314" />
@@ -244,7 +245,15 @@ export function MagmaOceanCrossSection({
             y={label.y}
             dominantBaseline="central"
           >
-            {label.text}
+            {label.lines.map((line, i) => (
+              <tspan
+                key={line}
+                x={LABEL_X}
+                dy={i === 0 ? `${(1 - label.lines.length) * 0.6}em` : '1.2em'}
+              >
+                {line}
+              </tspan>
+            ))}
           </text>
         </g>
       ))}

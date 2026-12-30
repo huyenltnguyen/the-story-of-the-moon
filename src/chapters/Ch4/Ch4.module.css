@@ -341,7 +341,8 @@
   flex-shrink: 0;
 }
 
-.panelLabel {
+/* On a narrow phone the header breaks before the dates, never inside them. */
+.panelDates {
   white-space: nowrap;
 }
 
@@ -366,14 +367,6 @@
 }
 
 @media (min-width: 900px) {
-  .panelPhoto {
-    grid-template-rows: minmax(0, 1fr) auto;
-  }
-
-  .photoFrame {
-    aspect-ratio: auto;
-  }
-
   .panelBody {
     flex-direction: row;
     align-items: flex-start;
