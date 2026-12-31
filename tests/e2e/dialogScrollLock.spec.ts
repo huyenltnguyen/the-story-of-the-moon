@@ -1,7 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-// Playwright hides scrollbars, and this file checks the space one takes up.
-test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
+// This file checks the space a scrollbar takes up. Playwright hides scrollbars,
+// and on a Mac they can float over the page without taking any space.
+test.use({
+  launchOptions: {
+    ignoreDefaultArgs: ['--hide-scrollbars'],
+    args: ['--disable-features=OverlayScrollbar'],
+  },
+});
 
 const overflowY = () => getComputedStyle(document.documentElement).overflowY;
 
@@ -37,9 +43,6 @@ test('should keep the top bar still when a dialog opens beside a visible scrollb
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  await page.addStyleTag({
-    content: 'html::-webkit-scrollbar { width: 15px; }',
-  });
   const settingsLeft = () =>
     page
       .getByRole('button', { name: /open settings/i, includeHidden: true })
@@ -48,7 +51,7 @@ test('should keep the top bar still when a dialog opens beside a visible scrollb
     await page.evaluate(
       () => window.innerWidth - document.documentElement.clientWidth
     )
-  ).toBe(15);
+  ).toBeGreaterThan(0);
   const before = await settingsLeft();
 
   await page.getByRole('button', { name: /open settings/i }).click();

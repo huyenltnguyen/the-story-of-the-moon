@@ -69,7 +69,6 @@ Text inside a drawing must render at 12px or more at every tier. The narrowest c
 - Focus around dialogs, touch, scrolling, and canvas drawing need this layer too. jsdom has no layout or WebGL, and does not make the page behind a dialog inert.
 - The `e2e` project runs only Chromium. Check changes to scene lifetime, image loading, focus, or chapter links in Playwright's Firefox and WebKit as well, with a temporary config.
 - Known failures that are not caused by the code:
-  - The top bar test in `dialogScrollLock.spec.ts` fails while macOS scrollbars float over the page. It needs scrollbars that take up space.
   - In Firefox, the reload tests in `chapterLinks.spec.ts` fail, because Playwright's `page.reload()` drops the history state there.
   - In WebKit, the Tab test in `focusReturn.spec.ts` fails, because Tab skips buttons there. WebKit also does not scroll on the Down key.
 - Late web fonts change `scrollY` without moving the text on screen. Compare positions on screen instead.
