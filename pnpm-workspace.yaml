@@ -1,5 +1,4 @@
 allowBuilds:
-  esbuild: true
   sharp: true
 # Skip versions published less than 7 days ago, transitive ones included.
 minimumReleaseAge: 10080
