@@ -30,7 +30,7 @@ start() {
 # The worker limit leaves cores free for the checks that run beside the tests.
 start tests pnpm exec vitest run --reporter=dot --maxWorkers=4
 tests=$!
-start typecheck pnpm exec tsc --noEmit --pretty false
+start typecheck pnpm typecheck
 typecheck=$!
 start eslint pnpm exec eslint . --quiet
 eslint=$!
