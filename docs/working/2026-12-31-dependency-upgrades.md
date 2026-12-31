@@ -28,20 +28,22 @@ The dependency and Dependabot tasks (1.1 to 4.1) end at commits on local branche
 | 3.5  | Three.js 0.188             | 7   | 3.4        | no       | done   |
 | 4.1  | Dependabot                 | 8   | 3.5        | no       | done   |
 | 5.1  | Review (Claude)            | all | 4.1        | no       | done   |
-| 5.2  | Stack and publish (Claude) | all | 5.1        | no       | todo   |
+| 5.2  | Stack and publish (Claude) | all | 5.1, 5.3   | no       | todo   |
+| 5.3  | Scrollbar test on macOS    | 9   | 4.1        | no       | done   |
 
 ## Pull requests
 
-| PR  | Branch               | Title                                        | Base                 | Phases  |
-| --- | -------------------- | -------------------------------------------- | -------------------- | ------- |
-| 1   | `chore/release-age`  | `chore: require a 7-day release age`         | main                 | 1       |
-| 2   | `chore/deps-minor`   | `chore: update minor and patch dependencies` | `chore/release-age`  | 2       |
-| 3   | `chore/vite-8`       | `chore: upgrade to Vite 8`                   | `chore/deps-minor`   | 3 (3.1) |
-| 4   | `chore/typescript-6` | `chore: upgrade to TypeScript 6`             | `chore/vite-8`       | 3 (3.2) |
-| 5   | `chore/jsdom-31`     | `chore: upgrade jsdom to 31`                 | `chore/typescript-6` | 3 (3.3) |
-| 6   | `chore/sharp-035`    | `chore: upgrade sharp to 0.35`               | `chore/jsdom-31`     | 3 (3.4) |
-| 7   | `chore/three-188`    | `chore: upgrade Three.js to 0.188`           | `chore/sharp-035`    | 3 (3.5) |
-| 8   | `chore/dependabot`   | `chore: add grouped Dependabot updates`      | `chore/three-188`    | 4       |
+| PR  | Branch                 | Title                                                       | Base                 | Phases  |
+| --- | ---------------------- | ----------------------------------------------------------- | -------------------- | ------- |
+| 1   | `chore/release-age`    | `chore: require a 7-day release age`                        | main                 | 1       |
+| 2   | `chore/deps-minor`     | `chore: update minor and patch dependencies`                | `chore/release-age`  | 2       |
+| 3   | `chore/vite-8`         | `chore: upgrade to Vite 8`                                  | `chore/deps-minor`   | 3 (3.1) |
+| 4   | `chore/typescript-6`   | `chore: upgrade to TypeScript 6`                            | `chore/vite-8`       | 3 (3.2) |
+| 5   | `chore/jsdom-31`       | `chore: upgrade jsdom to 31`                                | `chore/typescript-6` | 3 (3.3) |
+| 6   | `chore/sharp-035`      | `chore: upgrade sharp to 0.35`                              | `chore/jsdom-31`     | 3 (3.4) |
+| 7   | `chore/three-188`      | `chore: upgrade Three.js to 0.188`                          | `chore/sharp-035`    | 3 (3.5) |
+| 8   | `chore/dependabot`     | `chore: add grouped Dependabot updates`                     | `chore/three-188`    | 4       |
+| 9   | `test/scrollbar-space` | `test: use space-taking scrollbars in the scroll lock test` | `chore/dependabot`   | 5 (5.3) |
 
 Phase 3 spans several pull requests on purpose: each major upgrade is reviewed and reverted on its own.
 
@@ -255,7 +257,7 @@ Claude runs both tasks.
 ### Task 5.2: stack and publish
 
 - **Goal:** one pull request per branch, stacked in the order of the "Pull requests" table.
-- **Depends on:** 5.1.
+- **Depends on:** 5.1 and 5.3.
 - **Local stack:** `gh stack view` lists every branch in the order of the "Pull requests" table. Nothing in it is published.
 
 - **Publish, only when the owner asks:** `gh stack submit --auto --open` pushes every branch, opens the pull requests, and registers the stack on GitHub. Then set each title to the one in the table. The pull requests belong on `origin` (`huyenltnguyen/the-story-of-the-moon`). `gh` picks `upstream` by default, so check the target and pass `--repo` to other `gh` commands.
@@ -264,6 +266,15 @@ Claude runs both tasks.
 - **Done when:** the pull requests are open with the titles and bases in the table. After the last one merges, the Dependabot tab shows both ecosystems with a successful run.
 
 See [GitHub's stacked pull request CLI reference](https://docs.github.com/en/pull-requests/reference/stacked-prs-cli-commands).
+
+### Task 5.3: scrollbar test on macOS - ✅ COMPLETE
+
+- **Goal:** the top bar test in `tests/e2e/dialogScrollLock.spec.ts` passes when macOS scrollbars float over the page.
+- **Files:** `tests/e2e/dialogScrollLock.spec.ts`, `AGENTS.md`.
+- **Cause:** the test styled a 15px scrollbar, but with floating scrollbars Chromium reserves no space for `scrollbar-gutter`. The bar then moved when the dialog hid the scrollbar. The site is not affected.
+- **Fix:** the file starts Chromium with `--disable-features=OverlayScrollbar`, so the test uses a real scrollbar that takes up space.
+- **Depends on:** 4.1.
+- **Done when:** the shared checks pass, and the test fails on a build without `scrollbar-gutter`.
 
 ## Potential issues
 
