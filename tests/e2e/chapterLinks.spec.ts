@@ -33,14 +33,17 @@ test('should return to the same place in Chapter 4 after a reload', async ({
     });
   });
   await expect(page).toHaveURL(/#chapter-4$/);
-  const before = await scrollY(page);
+  // A late font changes scrollY but leaves the text in place on screen.
+  const before = await chapterTop(page, 4);
 
   await page.reload();
 
   await expect(
     page.getByRole('button', { name: /current chapter 4/i })
   ).toBeVisible();
-  expect(Math.abs((await scrollY(page)) - before)).toBeLessThanOrEqual(5);
+  await expect
+    .poll(async () => Math.abs((await chapterTop(page, 4)) - before))
+    .toBeLessThanOrEqual(5);
 });
 
 test('should count every quick Shift+N press', async ({ page }) => {
