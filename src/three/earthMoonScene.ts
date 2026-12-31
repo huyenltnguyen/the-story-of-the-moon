@@ -481,8 +481,7 @@ export function createEarthMoonScene(
   let currentPrecession = 0;
   let currentTilt = THREE.MathUtils.degToRad(DEFAULT_TILT_DEG);
 
-  const clock = new THREE.Clock();
-  clock.stop();
+  const timer = new THREE.Timer();
 
   // Resting pose for the static (reduced-motion) frame: no spin, no orbit,
   // no wobble. The scene snaps to this once per step change / resize.
@@ -547,7 +546,8 @@ export function createEarthMoonScene(
   };
 
   const renderFrame = () => {
-    const dt = Math.min(clock.getDelta(), 0.1);
+    timer.update();
+    const dt = Math.min(timer.getDelta(), 0.1);
 
     // Earth spin (local Y of tiltGroup).
     earth.rotation.y += 0.25 * dt;
@@ -633,7 +633,8 @@ export function createEarthMoonScene(
     }
 
     isLoopRunning = true;
-    clock.start();
+    // Drops the paused time, so the first frame doesn't jump ahead.
+    timer.reset();
     renderer.setAnimationLoop(renderFrame);
   };
 
@@ -647,7 +648,6 @@ export function createEarthMoonScene(
 
     isLoopRunning = false;
     renderer.setAnimationLoop(null);
-    clock.stop();
   };
 
   resume();

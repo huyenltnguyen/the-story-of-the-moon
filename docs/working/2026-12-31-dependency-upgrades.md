@@ -25,7 +25,7 @@ The dependency and Dependabot tasks (1.1 to 4.1) end at commits on local branche
 | 3.2  | TypeScript 6               | 4   | 3.1        | no       | done   |
 | 3.3  | jsdom 31                   | 5   | 3.2        | no       | done   |
 | 3.4  | sharp 0.35                 | 6   | 3.3        | no       | done   |
-| 3.5  | Three.js 0.188             | 7   | 3.4        | no       | todo   |
+| 3.5  | Three.js 0.188             | 7   | 3.4        | no       | done   |
 | 4.1  | Dependabot                 | 8   | 3.5        | no       | todo   |
 | 5.1  | Review (Claude)            | all | 4.1        | no       | todo   |
 | 5.2  | Stack and publish (Claude) | all | 5.1        | no       | todo   |
@@ -116,7 +116,7 @@ Held back:
   - A newer Chromium can shift the visual baselines. The **Visual Update** workflow regenerates them if the visual suite is turned back on.
 - **Done when:** the shared checks pass.
 
-## Phase 3: major upgrades
+## Phase 3: major upgrades - ✅ COMPLETE
 
 `three` and `sharp` are below 1.0, so their minor releases can break things. Treat them as major.
 
@@ -164,7 +164,7 @@ Held back:
 - **Note:** do not commit re-encoded images on this branch. Existing AVIF files stay as they are until someone names them in `pnpm optimize:images`.
 - **Done when:** the shared checks pass (including `scripts/optimize-images.test.ts`), and one test re-encode of `public/postcards/eclipse.jpg` looks and weighs about the same. Discard the output afterward.
 
-### Task 3.5: Three.js 0.188
+### Task 3.5: Three.js 0.188 - ✅ COMPLETE
 
 - **Goal:** `three` and `@types/three` at 0.188.0.
 - **Files:** `package.json`, `src/three/earthMoonScene.ts`, `src/three/earthMoonScene.test.ts`, `pnpm-lock.yaml`.
