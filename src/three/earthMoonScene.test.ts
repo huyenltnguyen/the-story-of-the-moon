@@ -142,8 +142,7 @@ function getRenderFrame(renderer = getRenderer()) {
 function getLatestSceneState(renderer = getRenderer()) {
   const scene = renderer.render.mock.lastCall?.[0] as THREE.Scene | undefined;
   const camera = renderer.render.mock.lastCall?.[1] as
-    | THREE.PerspectiveCamera
-    | undefined;
+    THREE.PerspectiveCamera | undefined;
 
   expect(scene).toBeDefined();
   expect(camera).toBeDefined();

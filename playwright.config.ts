@@ -22,7 +22,7 @@ export default defineConfig({
       stylePath: './tests/visual/screenshot.css',
     },
   },
-  use: { baseURL: `http://localhost:${PORT}` },
+  use: { baseURL: `http://127.0.0.1:${PORT}` },
   projects: [
     {
       name: 'visual-setup',
@@ -43,7 +43,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `pnpm build && pnpm preview --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
+    url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
   },
