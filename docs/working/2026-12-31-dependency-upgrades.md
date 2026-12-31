@@ -24,7 +24,7 @@ The dependency and Dependabot tasks (1.1 to 4.1) end at commits on local branche
 | 3.1  | Vite 8                     | 3   | 2.1        | no       | done   |
 | 3.2  | TypeScript 6               | 4   | 3.1        | no       | done   |
 | 3.3  | jsdom 31                   | 5   | 3.2        | no       | done   |
-| 3.4  | sharp 0.35                 | 6   | 3.3        | no       | todo   |
+| 3.4  | sharp 0.35                 | 6   | 3.3        | no       | done   |
 | 3.5  | Three.js 0.188             | 7   | 3.4        | no       | todo   |
 | 4.1  | Dependabot                 | 8   | 3.5        | no       | todo   |
 | 5.1  | Review (Claude)            | all | 4.1        | no       | todo   |
@@ -156,7 +156,7 @@ Held back:
 - **Also:** delete the `PointerEvent` polyfill in `src/setupTests.ts`, which jsdom now provides. Check test mocks that assume `matchMedia` is missing.
 - **Done when:** the shared checks pass with no test weakened or skipped.
 
-### Task 3.4: sharp 0.35
+### Task 3.4: sharp 0.35 - ✅ COMPLETE
 
 - **Goal:** `sharp` `^0.35.6`, used by `scripts/optimize-images.mjs`.
 - **Files:** `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`.
@@ -266,6 +266,8 @@ Claude runs both tasks.
 See [GitHub's stacked pull request CLI reference](https://docs.github.com/en/pull-requests/reference/stacked-prs-cli-commands).
 
 ## Potential issues
+
+- **The eclipse postcard weighs more when re-encoded.** At the same quality setting, sharp 0.35 makes its AVIF about 42 KB instead of 31 KB, with no visible difference. A sample of other photos weighs about the same. The committed images are unchanged.
 
 - **A security update can fail CI.** Dependabot's security updates skip the cooldown and can write versions younger than 7 days into the lockfile, which the install then rejects ([dependabot-core #17110](https://github.com/dependabot/dependabot-core/issues/17110), open on 2026-12-31). Either wait until the version is 7 days old and re-run CI, or use the exception in Task 1.1.
 - **The file also reaches `upstream`** if these changes are contributed there, and Dependabot then runs in that repository too.
