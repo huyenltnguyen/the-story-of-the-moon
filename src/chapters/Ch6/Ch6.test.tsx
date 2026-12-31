@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Ch6 from './Ch6';
 
 beforeEach(() => {
-  // Ch6 now renders motion-aware scenes (LunarSwirlScene, PolarIceFigure) that
-  // read prefers-reduced-motion via window.matchMedia, which jsdom does not provide.
+  // LunarSwirlScene and PolarIceFigure read prefers-reduced-motion, so the
+  // tests run them with motion allowed.
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
     value: vi.fn().mockImplementation((query: string) => ({
