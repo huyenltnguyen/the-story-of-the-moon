@@ -1,5 +1,6 @@
 ---
 date: 2026-12-31
+updated: 2027-01-01
 project: the-story-of-the-moon
 ---
 
@@ -14,7 +15,7 @@ project: the-story-of-the-moon
 
 ## Task overview
 
-The dependency and Dependabot tasks (1.1 to 4.1) end at commits on local branches. Stacking, pushing, and pull requests belong to Task 5.2. Every branch edits `package.json`, `pnpm-lock.yaml`, or builds on one that does, so run the tasks **in order**.
+The dependency and Dependabot tasks (1.1 to 4.1) end at commits on local branches, each added to the local `gh stack` as it finishes. Pushing and pull requests belong to Task 5.2. Every branch edits `package.json`, `pnpm-lock.yaml`, or builds on one that does, so run the tasks **in order**.
 
 | Task | What                       | PR  | Depends on | Parallel | Status |
 | ---- | -------------------------- | --- | ---------- | -------- | ------ |
@@ -22,7 +23,7 @@ The dependency and Dependabot tasks (1.1 to 4.1) end at commits on local branche
 | 2.1  | Minor and patch updates    | 2   | 1.1        | no       | done   |
 | 3.1  | Vite 8                     | 3   | 2.1        | no       | done   |
 | 3.2  | TypeScript 6               | 4   | 3.1        | no       | done   |
-| 3.3  | jsdom 31                   | 5   | 3.2        | no       | todo   |
+| 3.3  | jsdom 31                   | 5   | 3.2        | no       | done   |
 | 3.4  | sharp 0.35                 | 6   | 3.3        | no       | todo   |
 | 3.5  | Three.js 0.188             | 7   | 3.4        | no       | todo   |
 | 4.1  | Dependabot                 | 8   | 3.5        | no       | todo   |
@@ -78,7 +79,7 @@ Held back:
 ## Shared rules for every task
 
 - Create each branch named in the "Pull requests" table from the branch below it, and commit the task's work there. When a lower branch changes, run `git rebase --update-refs` from the top branch.
-- Tasks 1.1 to 4.1 don't run `gh stack` commands, push, or open pull requests.
+- Add each new branch to the local stack with `gh stack add <branch>`. Tasks 1.1 to 4.1 don't push or open pull requests.
 - Install with `pnpm add <pkg>@<version>` (`-D` for dev dependencies). Keep each entry's existing style in `package.json`: exact stays exact, `^` stays `^`.
 - If a newer release has become old enough since 2026-12-31, the listed target is still fine.
 - Done means `scripts/checks.sh --full` passes (unit tests, type check, lint, format check, build, end-to-end tests), plus the task's own checks.
@@ -119,7 +120,7 @@ Held back:
 
 `three` and `sharp` are below 1.0, so their minor releases can break things. Treat them as major.
 
-### Task 3.1: Vite 8
+### Task 3.1: Vite 8 - ✅ COMPLETE
 
 - **Goal:** `vite` 8.4.6 and `@vitejs/plugin-react` 6.4.0 together, because plugin-react 6 supports only Vite 8.
 - **Files:** `vite.config.ts`, `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`.
@@ -140,14 +141,14 @@ Held back:
 - **Source:** [Vite 8 migration guide](https://vite.dev/guide/migration).
 - **Done when:** the shared checks pass, `dist/assets/` still has a separate `three` chunk, and `pnpm preview` shows every chapter looking as before. Check the built CSS in particular.
 
-### Task 3.2: TypeScript 6
+### Task 3.2: TypeScript 6 - ✅ COMPLETE
 
 - **Goal:** `typescript` `^6.0.3`.
 - **Files:** `package.json`, `tsconfig.json`, `tsconfig.node.json`, `pnpm-lock.yaml`.
 - **What changes** ([release notes](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html)): `types` now defaults to `[]`, so global types are no longer picked up automatically. If the type check reports missing globals in test files, list them in `compilerOptions.types`, for example `vitest/globals` (Vitest runs with `globals: true`). No current `tsconfig` option is deprecated.
 - **Done when:** the shared checks pass without `ignoreDeprecations`.
 
-### Task 3.3: jsdom 31
+### Task 3.3: jsdom 31 - ✅ COMPLETE
 
 - **Goal:** `jsdom` `^31.3.0` (test environment only).
 - **Files:** `package.json`, `src/setupTests.ts`, affected `*.test.tsx` files, `pnpm-lock.yaml`.
@@ -255,12 +256,7 @@ Claude runs both tasks.
 
 - **Goal:** one pull request per branch, stacked in the order of the "Pull requests" table.
 - **Depends on:** 5.1.
-- **Local stack:** `chore/release-age`, `chore/deps-minor`, `chore/vite-8`, and `chore/typescript-6` are registered as a `gh stack`. Replace it with the full chain. Neither command publishes anything:
-
-  ```sh
-  gh stack unstack --local
-  gh stack init --base main chore/release-age chore/deps-minor chore/vite-8 chore/typescript-6 chore/jsdom-31 chore/sharp-035 chore/three-188 chore/dependabot
-  ```
+- **Local stack:** `gh stack view` lists every branch in the order of the "Pull requests" table. Nothing in it is published.
 
 - **Publish, only when the owner asks:** `gh stack submit --auto --open` pushes every branch, opens the pull requests, and registers the stack on GitHub. Then set each title to the one in the table. The pull requests belong on `origin` (`huyenltnguyen/the-story-of-the-moon`). `gh` picks `upstream` by default, so check the target and pass `--repo` to other `gh` commands.
 - **Merging, only when the owner asks:** the stack merges from the bottom up. After a squash merge, run `git rebase --update-refs --onto origin/main <merged-branch> <top-branch>`, set the next pull request's base to `main`, and push with `--force-with-lease`.
