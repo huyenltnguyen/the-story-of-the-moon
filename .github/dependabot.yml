@@ -1,0 +1,50 @@
+# Version updates run twice a month and skip releases younger than 7 days.
+# Security updates ignore both and open as soon as an advisory is published.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: cron
+      cronjob: '0 9 1,15 * *'
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    ignore:
+      # typescript-eslint supports TypeScript below 6.1.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      # Fontsource 6 changes letter widths, so a major font update is done by hand.
+      - dependency-name: '@fontsource/*'
+        update-types: ['version-update:semver-major']
+    groups:
+      # A package joins the first group that matches it.
+      react:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
+      vite:
+        patterns: [vite, vitest, '@vitejs/*']
+      eslint:
+        patterns: [eslint, '@eslint/js', typescript-eslint, globals]
+      # Below 1.0, a minor release can break things, so it gets its own pull request.
+      three:
+        patterns: [three, '@types/three']
+      minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns: [sharp]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: cron
+      cronjob: '0 9 1,15 * *'
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      actions:
+        update-types: [minor, patch]
