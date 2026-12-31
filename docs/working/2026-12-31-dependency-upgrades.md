@@ -21,7 +21,7 @@ The dependency and Dependabot tasks (1.1 to 4.1) end at commits on local branche
 | 1.1  | 7-day release age          | 1   | none       | no       | done   |
 | 2.1  | Minor and patch updates    | 2   | 1.1        | no       | done   |
 | 3.1  | Vite 8                     | 3   | 2.1        | no       | done   |
-| 3.2  | TypeScript 6               | 4   | 3.1        | no       | todo   |
+| 3.2  | TypeScript 6               | 4   | 3.1        | no       | done   |
 | 3.3  | jsdom 31                   | 5   | 3.2        | no       | todo   |
 | 3.4  | sharp 0.35                 | 6   | 3.3        | no       | todo   |
 | 3.5  | Three.js 0.188             | 7   | 3.4        | no       | todo   |
@@ -255,7 +255,7 @@ Claude runs both tasks.
 
 - **Goal:** one pull request per branch, stacked in the order of the "Pull requests" table.
 - **Depends on:** 5.1.
-- **Local stack:** `chore/release-age`, `chore/deps-minor`, and `chore/vite-8` are registered as a `gh stack`. Replace it with the full chain. Neither command publishes anything:
+- **Local stack:** `chore/release-age`, `chore/deps-minor`, `chore/vite-8`, and `chore/typescript-6` are registered as a `gh stack`. Replace it with the full chain. Neither command publishes anything:
 
   ```sh
   gh stack unstack --local
