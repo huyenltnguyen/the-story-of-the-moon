@@ -136,6 +136,8 @@ function makeMockCanvas(webglAvailable = true) {
   const parentElement = document.createElement('div');
   const canvas = document.createElement('canvas');
   parentElement.append(canvas);
+  // OrbitControls follows a drag on the document, so events must reach it.
+  document.body.append(parentElement);
   for (const element of [parentElement, canvas]) {
     Object.defineProperties(element, {
       clientWidth: { value: 800, writable: true },
@@ -156,7 +158,7 @@ function sendPointer(
   { pointerType = 'mouse', buttons = 1 } = {}
 ) {
   canvas.dispatchEvent(
-    Object.assign(new Event(type), {
+    Object.assign(new Event(type, { bubbles: true }), {
       pointerId: 1,
       pointerType,
       button: 0,
@@ -176,6 +178,10 @@ function rendererOfScene() {
 }
 
 describe('createMoonScene', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     lastResizeCallback = null;

@@ -12,11 +12,6 @@ const threeState = vi.hoisted(() => ({
     dispose: ReturnType<typeof vi.fn>;
     outputColorSpace: string;
   }>,
-  clocks: [] as Array<{
-    start: ReturnType<typeof vi.fn>;
-    stop: ReturnType<typeof vi.fn>;
-    getDelta: ReturnType<typeof vi.fn>;
-  }>,
 }));
 
 vi.mock('three', async () => {
@@ -38,20 +33,9 @@ vi.mock('three', async () => {
     }
   }
 
-  class MockClock {
-    start = vi.fn();
-    stop = vi.fn();
-    getDelta = vi.fn(() => 0.25);
-
-    constructor() {
-      threeState.clocks.push(this);
-    }
-  }
-
   return {
     ...actual,
     WebGLRenderer: MockWebGLRenderer,
-    Clock: MockClock,
   };
 });
 
@@ -65,6 +49,12 @@ type ResizeObserverInstance = {
 
 const resizeObservers: ResizeObserverInstance[] = [];
 let allow2dContext = true;
+// The time the scene's timer reads, so each test sets how long a frame takes.
+let now = 0;
+
+function elapse(milliseconds: number) {
+  now += milliseconds;
+}
 
 function create2dContext() {
   const gradient = { addColorStop: vi.fn() };
@@ -123,14 +113,6 @@ function getRenderer() {
   return renderer!;
 }
 
-function getClock() {
-  const clock = threeState.clocks[threeState.clocks.length - 1];
-
-  expect(clock).toBeDefined();
-
-  return clock!;
-}
-
 function getRenderFrame(renderer = getRenderer()) {
   const renderFrame = renderer.animationLoop;
 
@@ -170,10 +152,11 @@ function getLatestSceneState(renderer = getRenderer()) {
 describe('createEarthMoonScene', () => {
   beforeEach(() => {
     threeState.renderers.length = 0;
-    threeState.clocks.length = 0;
     resizeObservers.length = 0;
     allow2dContext = true;
     vi.clearAllMocks();
+    now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
 
     Object.defineProperty(window, 'devicePixelRatio', {
       configurable: true,
@@ -271,12 +254,11 @@ describe('createEarthMoonScene', () => {
   it('should rotate the earth and advance the default moon orbit over time', () => {
     const { canvas } = makeCanvas(true);
     const handle = createEarthMoonScene(canvas);
-    const clock = getClock();
     const renderFrame = getRenderFrame();
 
     expect(handle).not.toBeNull();
 
-    clock.getDelta.mockReturnValue(0.1);
+    elapse(100);
     renderFrame();
 
     const { earth, moon, umbra } = getLatestSceneState();
@@ -291,16 +273,16 @@ describe('createEarthMoonScene', () => {
   it('should animate axial wobble without the moon and ease back toward baseline when restored', () => {
     const { canvas } = makeCanvas(true);
     const handle = createEarthMoonScene(canvas);
-    const clock = getClock();
     const renderFrame = getRenderFrame();
     const baselineTilt = THREE.MathUtils.degToRad(23.5);
 
     expect(handle).not.toBeNull();
 
-    clock.getDelta.mockReturnValue(0.1);
+    elapse(100);
     renderFrame();
 
     handle?.setWithMoon(false);
+    elapse(100);
     renderFrame();
 
     let { precessionGroup, tiltGroup, moon, orbitRing } = getLatestSceneState();
@@ -315,6 +297,7 @@ describe('createEarthMoonScene', () => {
     handle?.setWithMoon(true);
 
     for (let i = 0; i < 10; i += 1) {
+      elapse(100);
       renderFrame();
     }
 
@@ -326,6 +309,27 @@ describe('createEarthMoonScene', () => {
     );
     expect(moon.visible).toBe(true);
     expect(orbitRing.visible).toBe(true);
+  });
+
+  it('should not count the paused time in the first frame after resume', () => {
+    const { canvas } = makeCanvas(true);
+    const handle = createEarthMoonScene(canvas);
+
+    elapse(16);
+    getRenderFrame()();
+    const yawBeforePause = getLatestSceneState().earth.rotation.y;
+
+    handle?.pause();
+    elapse(60_000);
+    handle?.resume();
+    elapse(16);
+    getRenderFrame()();
+
+    // The Earth turns 0.25 radians a second, so one 16 ms frame of it.
+    expect(getLatestSceneState().earth.rotation.y - yawBeforePause).toBeCloseTo(
+      0.25 * 0.016,
+      6
+    );
   });
 
   it('should switch eclipse and full-moon alignment states', () => {
@@ -429,12 +433,10 @@ describe('createEarthMoonScene', () => {
   it('should use the narrow mobile framing below desktop', () => {
     const { canvas } = makeCanvas(true, 800, 600);
     const handle = createEarthMoonScene(canvas);
-    const clock = getClock();
     const renderFrame = getRenderFrame();
 
     expect(handle).not.toBeNull();
 
-    clock.getDelta.mockReturnValue(0);
     renderFrame();
 
     const { camera, systemGroup, sun } = getLatestSceneState();
@@ -448,12 +450,10 @@ describe('createEarthMoonScene', () => {
   it('should shift the earth-moon system right on wide tablet layouts below desktop', () => {
     const { canvas } = makeCanvas(true, BP_DESKTOP - 50, 300);
     const handle = createEarthMoonScene(canvas);
-    const clock = getClock();
     const renderFrame = getRenderFrame();
 
     expect(handle).not.toBeNull();
 
-    clock.getDelta.mockReturnValue(0);
     renderFrame();
 
     const { camera, systemGroup, sun } = getLatestSceneState();
@@ -466,13 +466,11 @@ describe('createEarthMoonScene', () => {
   it('should keep desktop framing and update wide-screen sun offsets on resize', () => {
     const { canvas, setSize, wrapper } = makeCanvas(true, 1200, 600);
     const handle = createEarthMoonScene(canvas);
-    const clock = getClock();
     const renderFrame = getRenderFrame();
 
     expect(handle).not.toBeNull();
     expect(resizeObservers[0].observe).toHaveBeenCalledWith(wrapper);
 
-    clock.getDelta.mockReturnValue(0);
     renderFrame();
 
     const { camera, systemGroup } = getLatestSceneState();
