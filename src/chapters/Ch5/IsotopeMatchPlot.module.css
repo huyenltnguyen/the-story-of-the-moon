@@ -4,7 +4,7 @@
   /* Only the SVG tick numbers scale with the chart, so they start largest on
      phones, where the chart is smallest, and step down to the design size as it
      nears full scale. Axis titles and units are HTML, not SVG. */
-  --chart-tick: 27px;
+  --chart-tick: 28px;
 
   /* Beads and body lines read too thin at small sizes once the SVG scales
      down, so both grow on mobile/small-tablet and settle to their design
