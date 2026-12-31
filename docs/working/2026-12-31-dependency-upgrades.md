@@ -26,8 +26,8 @@ The dependency and Dependabot tasks (1.1 to 4.1) end at commits on local branche
 | 3.3  | jsdom 31                   | 5   | 3.2        | no       | done   |
 | 3.4  | sharp 0.35                 | 6   | 3.3        | no       | done   |
 | 3.5  | Three.js 0.188             | 7   | 3.4        | no       | done   |
-| 4.1  | Dependabot                 | 8   | 3.5        | no       | todo   |
-| 5.1  | Review (Claude)            | all | 4.1        | no       | todo   |
+| 4.1  | Dependabot                 | 8   | 3.5        | no       | done   |
+| 5.1  | Review (Claude)            | all | 4.1        | no       | done   |
 | 5.2  | Stack and publish (Claude) | all | 5.1        | no       | todo   |
 
 ## Pull requests
@@ -173,9 +173,9 @@ Held back:
 - **Source:** [migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide), sections r170 to r188.
 - **Done when:** the shared checks pass, the console shows no deprecation warnings, and before and after screenshots of Chapters 2 and 3 (every step, including the eclipses) match. Adjust light intensities if Chapter 3 looks different. Check Firefox and WebKit too, as `AGENTS.md` asks for scene changes.
 
-## Phase 4: Dependabot
+## Phase 4: Dependabot - ✅ COMPLETE
 
-### Task 4.1: add grouped updates
+### Task 4.1: add grouped updates - ✅ COMPLETE
 
 - **Goal:** twice-monthly update pull requests with a 7-day cooldown, grouped so packages that must move together do.
 - **File:** new `.github/dependabot.yml`:
@@ -240,7 +240,7 @@ Held back:
 
 Claude runs both tasks.
 
-### Task 5.1: review the branches
+### Task 5.1: review the branches - ✅ COMPLETE
 
 - **Goal:** each branch is correct and can be reviewed and reverted on its own.
 - **Files:** everything that differs between `main` and `chore/dependabot`.
